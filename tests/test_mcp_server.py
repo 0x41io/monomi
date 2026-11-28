@@ -1413,3 +1413,10 @@ def test_every_rate_limited_tool_explains_its_batch(monkeypatch, tool):
     assert {"per_call", "limited_by", "max_requests_per_host", "rate_per_second",
             "time_budget_seconds"} <= set(batch)
     assert batch["size"] == batch["per_call"] and batch["note"]
+
+
+def test_the_exposed_files_description_says_the_real_request_cap():
+    # v1.30.1: it said 13 after v1.24 made it 14 (the plain-HTTP homepage)
+    doc = " ".join(mcp_server.check_exposed_files.__doc__.split())
+    assert f"At most {mcp_server.exposed.MAX_REQUESTS} requests per host" in doc
+    assert mcp_server.approvals.TOOLS["check_exposed_files"]["max_per_host"] == mcp_server.exposed.MAX_REQUESTS

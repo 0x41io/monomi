@@ -54,7 +54,7 @@ MAX_PORT_HOSTS = 100  # check_ports also queries Shodan per IP, so it's slower
 MAX_FP_HOSTS = 30
 FP_WORKERS = 15
 FP_TIMEOUT = 8
-# check_exposed_files sends up to 13 requests per host, so it stays small
+# check_exposed_files sends up to 14 requests per host (exposed.MAX_REQUESTS), so it stays small
 MAX_EXP_HOSTS = 10
 EXP_WORKERS = 8
 EXP_TIMEOUT = 8
@@ -956,7 +956,7 @@ def check_exposed_files(hostnames: list[str] | None = None, hosts_file: str | No
     When it runs, per host it sends only GETs: a short list of well-known
     spec paths (/openapi.json, /swagger.json, /v3/api-docs...), the
     homepage, a few of its same-host scripts and the .map files those
-    scripts name. At most 13 requests per host, never another host, every
+    scripts name. At most 14 requests per host, never another host, every
     URL checked against the approved scope first. It never POSTs and never
     follows a spec to call the API. A file is reported only when it really
     parses as what it claims to be. For a spec: URL, type/version, title,
