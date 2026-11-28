@@ -73,7 +73,7 @@ def test_check_takeover_uses_cleaned_hosts(monkeypatch):
 
 def test_check_ports_uses_smaller_cap(monkeypatch):
     monkeypatch.setattr(mcp_server, "enrich", lambda hosts: {"hosts": hosts})
-    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment: {
+    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment, target="": {
         "ips": {}, "checked": 0, "errors": 0, "skipped": 0})
     names = [f"h{i}.example.com" for i in range(150)]
     result = mcp_server.check_ports(names)
@@ -83,7 +83,7 @@ def test_check_ports_uses_smaller_cap(monkeypatch):
 
 def test_check_ports_renames_ip_counts(monkeypatch):
     monkeypatch.setattr(mcp_server, "enrich", lambda hosts: {"hosts": hosts})
-    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment: {
+    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment, target="": {
         "ips": {}, "checked": 2, "errors": 1, "skipped": 0})
     result = mcp_server.check_ports(["a.example.com"])
     assert result["ips_checked"] == 2
@@ -98,7 +98,7 @@ def test_check_ports_summary_counts(monkeypatch):
         "hosts": hosts, "resolved": 3,
         "not_resolving": {"no_such_host": ["x.example.com"],
                           "no_address": ["y.example.com", "z.example.com"]}})
-    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment: {
+    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment, target="": {
         "ips": {"1.1.1.1": {"shared_edge": True}, "2.2.2.2": {"shared_edge": False}},
         "nothing_seen": {"3.3.3.3": {"shared_edge": False}},
         "checked": 4, "errors": 1, "skipped": 0,
@@ -189,7 +189,7 @@ def test_enrich_hosts_owners_only_on_problems(monkeypatch):
 
 def test_check_ports_owners_skip_edge_ips(monkeypatch):
     monkeypatch.setattr(mcp_server, "enrich", lambda hosts: {"hosts": {}})
-    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment: {
+    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment, target="": {
         "ips": {"1.1.1.1": {"shared_edge": True}, "8.8.8.8": {"shared_edge": False}},
         "checked": 2, "errors": 0, "skipped": 0})
     ips = mcp_server.check_ports(["a"], detail="full")["ips"]
@@ -291,7 +291,7 @@ def test_ports_summary_counts_edge_and_keeps_origin(monkeypatch):
             for i in range(5)}
     origin = {"shared_edge": False, "provider": "DigitalOcean",
               "hosts": [f"h{i}" for i in range(30)], "ports": [22]}
-    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda e: {
+    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda e, target="": {
         "ips": {**edge, "64.227.89.72": origin},
         "nothing_seen": {"5.5.5.5": {"shared_edge": False, "provider": "OVH", "hosts": ["x"]}},
         "checked": 7, "errors": 0, "skipped": 0})
@@ -452,7 +452,7 @@ def fake_lab(monkeypatch, fixture="41xlab.json"):
     scan = golden(fixture)
     monkeypatch.setattr(mcp_server, "enrich", lambda hosts: golden(fixture)["enrichment"])
 
-    def lookup(enr):
+    def lookup(enr, target=""):
         exposure = golden(fixture)["exposure"]
         for key in ("checked", "errors", "skipped"):  # trimmed fixtures may leave the counts out
             exposure.setdefault(key, 0)
@@ -1094,7 +1094,7 @@ def test_a_rate_too_slow_for_one_host_refuses_before_any_lookup(monkeypatch, res
 def test_check_ports_keeps_someone_elses_server_out_of_the_targets_ips(monkeypatch):
     # v1.23.1, the Superdrug run: CVEs on Google's shared front end
     monkeypatch.setattr(mcp_server, "enrich", lambda hosts: {"hosts": {}, "resolved": 2})
-    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment: {
+    monkeypatch.setattr(mcp_server.internetdb, "lookup", lambda enrichment, target="": {
         "ips": {"216.239.32.21": {"shared_edge": False, "not_own": "third-party hosting (Google front end)",
                                   "hosts": ["ecom.shop.test"], "vulns": ["CVE-2021-41184"], "ports": [443]},
                 "198.51.100.7": {"shared_edge": False, "hosts": ["shop.test"], "vulns": [], "ports": [443]}},

@@ -50,10 +50,15 @@ None of these contact the target's own servers.
      again; otherwise `lead`, with each failed check and why. Report the
      gate as given. Even a `finding` is unverified: Monomi never claims the
      name, so never call it a confirmed takeover.
-   - `enrich_hosts(hosts_file=...)`: IPs, hosting provider, country, private
-     IPs in public DNS, dangling CNAMEs.
-   - `check_ports(hosts_file=...)`: open ports, risky services and CVEs from
-     Shodan's last scan, split into CDN edge vs origin IPs.
+   - `enrich_hosts(hosts_file=..., domain=...)`: IPs, hosting provider,
+     country, private IPs in public DNS, dangling CNAMEs.
+   - `check_ports(hosts_file=..., domain=...)`: open ports, risky services
+     and CVEs from Shodan's last scan, split into CDN edge vs origin IPs.
+   - Always pass `domain` to both: a server named only through CNAMEs
+     outside it is likely a vendor's platform, and with `domain` it's never
+     counted as the target's own or suggested for an active check. If the
+     reply's `vendor_check` says `skipped`, call again with `domain` before
+     acting on its suggestions or CVEs.
 3. `check_email_auth(domain)`: SPF, DKIM, DMARC and a spoofing verdict.
 4. `investigate_ip(ips)`: for a suspicious IP from logs or alerts. `country`
    is where the network is registered, not where a person is. Never guess

@@ -242,17 +242,9 @@ def group_by_why(items: list) -> list:
     return list(groups.items())
 
 
-SECOND_LEVELS = {"co", "com", "ne", "or", "ac", "net", "org", "gov", "edu", "go", "gr"}
-
-
-def _vendor_domain(name: str) -> str:
-    """The vendor's domain in a CNAME, for display only (v1.29.3):
-    d-9vk0q06l54.execute-api.us-west-2.amazonaws.com -> amazonaws.com,
-    domainwww1.customer.ne.jp -> customer.ne.jp. A rough cut, not the Public
-    Suffix List: nothing is decided from it."""
-    labels = name.rstrip(".").lower().split(".")
-    keep = 3 if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in SECOND_LEVELS else 2
-    return ".".join(labels[-keep:])
+# The vendor's domain in a CNAME, for display: lives in gate.py since v1.30,
+# which decides "a vendor's platform" with it
+_vendor_domain = gate.vendor_domain
 
 
 def _name_match(origin_hosts, fronted, target):
@@ -459,8 +451,10 @@ def build_paths(results: dict, evidence: list[dict], scope=None) -> dict:
     files_by_host = {}
     for fact in kinds.get("exposed_file", []):
         files_by_host.setdefault(fact["host"], []).append(fact)
+    # A vendor-named server counts like third-party hosting (v1.30): a file
+    # there is the vendor's platform serving it, not the target's own server
     third_party = {ip: why for ip, why in gate.not_own_ips(results).items()
-                   if why.startswith("third-party hosting")}
+                   if why.startswith(("third-party hosting", gate.VENDOR_PLATFORM))}
     content_hosts = (results.get("content") or {}).get("hosts", {})
     files_of = {}  # host -> [(found record, its fact)], for rule E's side doors (v1.27.1)
     for host, facts in files_by_host.items():
@@ -628,23 +622,24 @@ def build_paths(results: dict, evidence: list[dict], scope=None) -> dict:
 
     # F. Go around the CDN: always a lead (see the top of this file). Built
     # only when a server of the target's own is seen answering web requests.
-    hosts_of = {}  # the target's own public IPs -> in-scope hosts pointing straight at them
+    # Vendor-named servers (gate.VENDOR_PLATFORM, v1.30) stay in here, so this
+    # rule can list them set aside below in its own words; every other
+    # not-own IP (CDN edge, known third party, front door) never gets in
+    hosts_of = {}  # public IPs that may be origins -> in-scope hosts pointing straight at them
     for h, h_ips in sorted(ips_of.items()):
         if h in out_of_scope:
             continue
         for ip in h_ips:
-            if ip not in not_own and ip not in private.get(h, []):
-                hosts_of.setdefault(ip, []).append(h)
+            if (not not_own.get(ip, gate.VENDOR_PLATFORM).startswith(gate.VENDOR_PLATFORM)
+                    or ip in private.get(h, [])):
+                continue
+            hosts_of.setdefault(ip, []).append(h)
     # Where each direct host's CNAME goes (v1.23). A CNAME outside the target's
     # domain names someone else's server, unless it's cloud infrastructure the
     # target rents (a load balancer, a VM). Hosts on known vendors never get
-    # here (gate.not_own_ips); these are the ones no list knows yet.
-    foreign = {}  # direct host -> its CNAME, when that leaves the target's domain
-    for h, d in enr.get("hosts", {}).items():
-        cname = d.get("canonical")
-        if (cname and target and not gate._under(cname, target)
-                and not cloud_infra_from_cname([cname])):
-            foreign[h] = cname
+    # here (gate.not_own_ips); these are the ones no list knows yet. The gate
+    # decides which they are (v1.30), so this rule and check 2 agree.
+    foreign = gate.foreign_cnames(results)  # host -> its CNAME, when that leaves the target's domain
     fronted = sorted(h for h, h_ips in ips_of.items()
                      if h_ips and all(ip in edge for ip in h_ips) and h not in out_of_scope)
     web = {}  # own IP -> facts showing it answers web requests

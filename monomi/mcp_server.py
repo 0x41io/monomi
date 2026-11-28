@@ -592,8 +592,17 @@ def takeover_summary(full: dict) -> dict:
     }
 
 
+def vendor_check(domain: str | None) -> str:
+    """Whether servers named only through outside CNAMEs could be told apart
+    (v1.30): that needs the scanned domain. Said in the reply, never hidden."""
+    if domain:
+        return f"on: servers named only through CNAMEs outside {domain} count as vendors'"
+    return ("skipped: no domain given, so a server named only through another domain's CNAME "
+            "may be counted as the target's own (pass domain)")
+
+
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
-def enrich_hosts(hostnames: list[str] | None = None, detail: str = "summary",
+def enrich_hosts(hostnames: list[str] | None = None, domain: str | None = None, detail: str = "summary",
                  hosts_file: str | None = None, start: int = 0,
                  already_ran: list[str] | None = None) -> dict:
     """Resolve hostnames to IP addresses and look up who hosts each IP:
@@ -602,6 +611,11 @@ def enrich_hosts(hostnames: list[str] | None = None, detail: str = "summary",
     IP-to-ASN data only, never contacts the hosts themselves.
     Hosts with something to fix (a dangling CNAME, or a private IP in
     public DNS) have "owners": the roles that would fix it, never people.
+    Pass the scanned domain as "domain" (e.g. "example.com"): a server
+    named only through CNAMEs outside it is "likely a vendor's platform"
+    (v1.30), never counted as the target's own and never suggested for an
+    active check. Without "domain" that check can't run, and the reply's
+    "vendor_check" says it was skipped.
     Checks at most 200 hostnames per call. Inputs that aren't hostnames come back in "rejected" with the reason.
     detail="summary" (default): counts (resolved, providers, not resolving by
     DNS status), every dangling-CNAME host, and up to 20 private-IP hosts; the
@@ -622,6 +636,7 @@ def enrich_hosts(hostnames: list[str] | None = None, detail: str = "summary",
     them out. "cli_only" suggestions need the Monomi CLI, not a tool.
     """
     ran = check_already_ran(already_ran)
+    domain = domain.strip().lower().rstrip(".") if domain else None
     checked, skipped, rejected, batch = pick_hosts(hostnames, hosts_file, start, MAX_HOSTS)
     with contextlib.redirect_stdout(sys.stderr):
         result = enrich(checked)
@@ -631,7 +646,9 @@ def enrich_hosts(hostnames: list[str] | None = None, detail: str = "summary",
     full = {"hosts_checked": len(checked), "hosts_skipped": skipped, "rejected": rejected,
             "batch": batch, **result}
     summary = enrich_summary(full)
-    attach_next_checks("enrich_hosts", full, summary, {"subdomains": checked, "enrichment": result}, ran)
+    full["vendor_check"] = summary["vendor_check"] = vendor_check(domain)
+    attach_next_checks("enrich_hosts", full, summary,
+                       {"target": domain or "", "subdomains": checked, "enrichment": result}, ran)
     return finish("enrich_hosts", full, summary, detail)
 
 
@@ -683,7 +700,7 @@ def ports_summary(enrichment: dict, exposure: dict) -> dict:
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
-def check_ports(hostnames: list[str] | None = None, detail: str = "summary",
+def check_ports(hostnames: list[str] | None = None, domain: str | None = None, detail: str = "summary",
                 hosts_file: str | None = None, start: int = 0,
                 already_ran: list[str] | None = None) -> dict:
     """Look up open ports, risky services and known CVEs for the IPs
@@ -700,6 +717,11 @@ def check_ports(hostnames: list[str] | None = None, detail: str = "summary",
     nothing is running there. Hosts that only resolve through a wildcard
     record are left out (counted in summary.hosts_wildcard_only).
     Origin (non-edge) IPs in "ips" have "owners": the roles that would fix them, never people.
+    Pass the scanned domain as "domain" (e.g. "example.com"): a server
+    named only through CNAMEs outside it is "likely a vendor's platform"
+    (v1.30), listed in "third_party_ips" with its CVEs never counted as the
+    target's. Without "domain" that check can't run, and the reply's
+    "vendor_check" says it was skipped.
     Checks at most 100 hostnames per call. Inputs that aren't hostnames come back in "rejected" with the reason.
     detail="summary" (default): the "summary" counts, origin IPs in full (up to
     20 hostnames each), and CDN edge IPs only as counts per provider; the full
@@ -715,10 +737,11 @@ def check_ports(hostnames: list[str] | None = None, detail: str = "summary",
     them out. "cli_only" suggestions need the Monomi CLI, not a tool.
     """
     ran = check_already_ran(already_ran)
+    domain = domain.strip().lower().rstrip(".") if domain else None
     checked, skipped, rejected, batch = pick_hosts(hostnames, hosts_file, start, MAX_PORT_HOSTS)
     with contextlib.redirect_stdout(sys.stderr):
         enrichment = enrich(checked)
-        exposure = internetdb.lookup(enrichment)
+        exposure = internetdb.lookup(enrichment, target=domain or "")
     exposure["ips_checked"] = exposure.pop("checked")
     exposure["ip_errors"] = exposure.pop("errors")
     exposure["ips_skipped"] = exposure.pop("skipped")
@@ -731,7 +754,9 @@ def check_ports(hostnames: list[str] | None = None, detail: str = "summary",
             "hosts_checked": len(checked), "hosts_skipped": skipped, "rejected": rejected,
             "batch": batch, "not_resolving": enrichment.get("not_resolving", {}), **exposure}
     summary = ports_brief(full)
+    full["vendor_check"] = summary["vendor_check"] = vendor_check(domain)
     attach_next_checks("check_ports", full, summary, {
+        "target": domain or "",
         "subdomains": checked,
         "enrichment": enrichment,
         "exposure": exposure,

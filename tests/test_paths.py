@@ -1230,8 +1230,20 @@ def test_cves_on_api_gateway_are_amazons_not_the_targets():
 
 
 def test_without_the_api_gateway_rule_it_was_an_attack_path(monkeypatch):
-    # The removal test: how PlayStation's scan looked before v1.29.4 (P9)
+    # The removal test: how PlayStation's scan looked before v1.29.4 (P9).
+    # Since v1.30 the vendor-CNAME check also catches it, so both go
+    from monomi import gate, internetdb
+    monkeypatch.setattr(internetdb, "SHARED_FRONT_DOOR_CNAME_PATTERNS", [])
+    monkeypatch.setattr(gate, "vendor_cname_ips", lambda results: {})
+    out, ev = run(api_gateway_results())
+    assert any(p["title"] == "Exploit known flaws on 52.25.236.1" for p in out["paths"])
+
+
+def test_without_the_api_gateway_rule_the_vendor_check_still_sets_it_aside(monkeypatch):
+    # v1.30: a CNAME no list knows is still named, and still not the target's
     from monomi import internetdb
     monkeypatch.setattr(internetdb, "SHARED_FRONT_DOOR_CNAME_PATTERNS", [])
     out, ev = run(api_gateway_results())
-    assert any(p["title"] == "Exploit known flaws on 52.25.236.1" for p in out["paths"])
+    assert not any("52.25.236.1" in p["title"] for p in out["paths"] + out["leads"])
+    aside = next(p for p in out["set_aside"] if p["title"] == "Exploit known flaws on 52.25.236.1")
+    assert "likely a vendor's platform (named only through a CNAME to amazonaws.com)" in aside["why"]

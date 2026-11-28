@@ -25,7 +25,8 @@ The gate input a rule gives (every key optional except door/no_door):
   claim           {"cname", "claimable"} for a takeover
   program_note    a key of PROGRAM_NOTES, for kinds bug bounty programs often exclude
   not_own         {ip: what it is, in words}: IPs the rule saw aren't the target's
-                  own, beyond what not_own_ips() knows (check 2; v1.23, rule F)
+                  own, beyond what not_own_ips() knows, or in the rule's own
+                  words (check 2; v1.23, rule F). The rule's words win (v1.30)
 
 Program notes are not a check: they never change finding, lead or set
 aside. Whether something is eligible depends on the program's own rules,
@@ -33,8 +34,9 @@ which Monomi can't know, so the note only says to check them.
 """
 
 from monomi.categorize import _find_match
-from monomi.internetdb import (SHARED_EDGE, SHARED_FRONT_DOOR, THIRD_PARTY_HOSTING, edge_from_cname, edge_from_ip,
-                               front_door_from_cname, third_party_from_cname, third_party_from_ip)
+from monomi.internetdb import (SHARED_EDGE, SHARED_FRONT_DOOR, THIRD_PARTY_HOSTING, cloud_infra_from_cname,
+                               edge_from_cname, edge_from_ip, front_door_from_cname, third_party_from_cname,
+                               third_party_from_ip)
 
 # Kinds of path bug bounty programs often list as out of scope (gate "notes")
 PROGRAM_NOTES = {
@@ -70,6 +72,62 @@ SET_ASIDE_CHECKS = (1, 2)
 def _canonical(host: dict) -> list[str]:
     """The end of a host's CNAME chain, as a list (empty when it has none)."""
     return [host["canonical"]] if host.get("canonical") else []
+
+
+# Two-letter country domains that sell names one level down (co.uk, ne.jp...),
+# for vendor_domain() only
+SECOND_LEVELS = {"co", "com", "ne", "or", "ac", "net", "org", "gov", "edu", "go", "gr"}
+
+# How a vendor-named server's not_own reason starts (v1.30): the exposed-file
+# rule and rule F look for it, so it's one constant
+VENDOR_PLATFORM = "likely a vendor's platform"
+
+
+def vendor_domain(name: str) -> str:
+    """The vendor's domain in a CNAME, for display only (v1.29.3):
+    d-9vk0q06l54.execute-api.us-west-2.amazonaws.com -> amazonaws.com,
+    domainwww1.customer.ne.jp -> customer.ne.jp. A rough cut, not the Public
+    Suffix List: nothing is decided from it."""
+    labels = name.rstrip(".").lower().split(".")
+    keep = 3 if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in SECOND_LEVELS else 2
+    return ".".join(labels[-keep:])
+
+
+def foreign_cnames(results: dict) -> dict[str, str]:
+    """Hosts whose CNAME leaves the target's domain -> where it ends (v1.23,
+    in the gate since v1.30). A CNAME to a load balancer or VM the target
+    rents (AWS, Azure, Google) doesn't count: that's still the target's server.
+    Empty without a target, since "outside" means nothing then."""
+    target = results.get("target", "")
+    if not target:
+        return {}
+    out = {}
+    for h, d in ((results.get("enrichment") or {}).get("hosts") or {}).items():
+        cname = d.get("canonical")
+        if cname and not _under(cname.lower().rstrip("."), target) and not cloud_infra_from_cname([cname]):
+            out[h] = cname
+    return out
+
+
+def vendor_cname_ips(results: dict) -> dict[str, str]:
+    """IPs named only through CNAMEs outside the target's domain -> the reason,
+    in words (v1.30, issue #31). Every host on the IP must point there through
+    another domain's CNAME: one host with a plain A record (or a CNAME inside
+    the target, or to a rented load balancer) makes it the target's server.
+    The vendor is named, known or not, so a person can still decide: it may be
+    the target's own second domain."""
+    foreign = foreign_cnames(results)
+    hosts_on = {}  # public IP -> every host on it
+    for h, d in ((results.get("enrichment") or {}).get("hosts") or {}).items():
+        for ip in d.get("ips", []):
+            if ip not in d.get("private_ips", []):
+                hosts_on.setdefault(ip, []).append(h)
+    out = {}
+    for ip, hosts in hosts_on.items():
+        if all(h in foreign for h in hosts):
+            vendors = ", ".join(sorted({vendor_domain(foreign[h]) for h in hosts}))
+            out[ip] = f"{VENDOR_PLATFORM} (named only through a CNAME to {vendors})"
+    return out
 
 
 def edge_vendor(host: dict) -> str | None:
@@ -109,7 +167,10 @@ def edge_ips(results: dict) -> set[str]:
 def not_own_ips(results: dict) -> dict[str, str]:
     """IPs that aren't the target's own server -> what they are, in words:
     a shared CDN edge, a third-party host (a store, a forum, Microsoft 365,
-    Google's front end...) or a shared front door (AWS Global Accelerator). Check 2 and the path rules use this."""
+    Google's front end...), a shared front door (AWS Global Accelerator) or,
+    when no list knows it, likely a vendor's platform: named only through
+    CNAMEs outside the target (v1.30). Check 2, the path rules, the
+    suggestions and the CVE labels all use this, so they agree."""
     out = {ip: "a shared CDN edge IP" for ip in edge_ips(results)}
     enr = results.get("enrichment") or {}
     for h in enr.get("hosts", {}).values():
@@ -134,6 +195,9 @@ def not_own_ips(results: dict) -> dict[str, str]:
             continue
         for ip in h.get("ips", []):
             out.setdefault(ip, kind)
+    # Last, so a list that knows the service names it instead (v1.30)
+    for ip, why in vendor_cname_ips(results).items():
+        out.setdefault(ip, why)
     return out
 
 
@@ -236,7 +300,8 @@ def target_own(candidate: dict, ctx: Context) -> str | None:
     server: a shared CDN edge (Cloudflare, Vercel...), third-party hosting (a
     store, a forum...) or a shared front door (AWS Global Accelerator). What
     such an IP shows belongs to that service, not to the target."""
-    not_own = {**candidate["gate_input"].get("not_own", {}), **ctx.not_own}
+    # The rule's own words win (v1.30): rule F describes many vendor servers in one line
+    not_own = {**ctx.not_own, **candidate["gate_input"].get("not_own", {})}
     ips = [ip for ip in candidate["gate_input"].get("ips", []) if ip in not_own]
     if not ips:
         return None
