@@ -222,3 +222,30 @@ def test_ips_cymru_doesnt_know_are_checked_against_amazons_list(monkeypatch):
 
 def test_zoho_is_named():
     assert enrich.friendly_name("ZOHO-AS - ZOHO Corporation, US") == "Zoho"
+
+
+# --- v1.30.2: Vercel's blocks are announced through AWS ---
+
+def test_vercel_ips_are_labeled_vercel_not_aws(monkeypatch):
+    ips = {"site.example.com": "216.150.1.1", "app.example.com": "216.198.79.65",
+           "server.example.com": "3.5.0.1"}
+    monkeypatch.setattr(enrich, "resolve", lambda hosts: {h: {"ips": [ips[h]], "canonical": None} for h in hosts})
+    monkeypatch.setattr(enrich, "asn_lookup", lambda public: {ip: {"as_name": "AWS"} for ip in public})
+    monkeypatch.setattr(enrich.aws_ranges, "cloudfront_networks", lambda: [])
+    monkeypatch.setattr(enrich.aws_ranges, "accelerator_networks", lambda: [])
+    hosts = enrich.enrich(list(ips))["hosts"]
+    assert hosts["site.example.com"]["provider"] == "Vercel"
+    assert hosts["app.example.com"]["provider"] == "Vercel"
+    assert hosts["server.example.com"]["provider"] == "AWS"   # a plain AWS server is still AWS
+
+
+def test_without_vercels_list_its_ips_read_as_aws(monkeypatch):
+    # The removal test: how the provider column looked before v1.30.2
+    from monomi import internetdb
+    monkeypatch.setattr(internetdb, "EDGE_RANGES", [])
+    monkeypatch.setattr(enrich, "resolve",
+                        lambda hosts: {h: {"ips": ["216.150.1.1"], "canonical": None} for h in hosts})
+    monkeypatch.setattr(enrich, "asn_lookup", lambda public: {ip: {"as_name": "AWS"} for ip in public})
+    monkeypatch.setattr(enrich.aws_ranges, "cloudfront_networks", lambda: [])
+    monkeypatch.setattr(enrich.aws_ranges, "accelerator_networks", lambda: [])
+    assert enrich.enrich(["site.example.com"])["hosts"]["site.example.com"]["provider"] == "AWS"

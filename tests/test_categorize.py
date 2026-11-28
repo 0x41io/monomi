@@ -119,3 +119,24 @@ def test_short_non_production_words_v1_23():
     # Matched like every word: whole label, or the word then a number or hyphen
     for host in ["press", "prem", "ppportal", "tstore", "euatlas"]:
         assert categorize(f"{host}.shop.test", "shop.test")["category"] != "non-production", host
+
+
+# --- v1.30.2: a production word cancels demo and poc, nothing stronger ---
+
+@pytest.mark.parametrize("host", ["prod-sales-demo.example.com", "poc.prd.example.com",
+                                  "production-poc.example.com"])
+def test_prod_next_to_demo_or_poc_is_not_non_production(host):
+    assert categorize(host, "example.com")["category"] != "non-production"
+
+
+@pytest.mark.parametrize("host", ["demo.example.com", "prod-test.example.com", "prd-dev.example.com",
+                                  "product-demo.example.com"])
+def test_demo_alone_and_strong_words_still_count(host):
+    # "product" isn't the word "prod", so product-demo is still a demo
+    assert categorize(host, "example.com")["category"] == "non-production"
+
+
+def test_without_the_production_words_prod_demo_was_non_production(monkeypatch):
+    from monomi import categorize as mod
+    monkeypatch.setattr(mod, "PRODUCTION_WORDS", [])
+    assert categorize("prod-sales-demo.example.com", "example.com")["category"] == "non-production"

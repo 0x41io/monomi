@@ -44,6 +44,10 @@ PROGRAM_NOTES = {
               "programs: check the program's rules"),
     "version": ("a software version shown without a matched CVE is often out of scope for bug "
                 "bounty programs: check the program's rules"),
+    # v1.30.2, from Wells Fargo's safetrans: FTP is a file-transfer service's job
+    "file_transfer": ("FTP is expected on a host named like a file-transfer service: before treating "
+                      "it as a finding, check whether it's FTPS (encrypted) or plain FTP, and the "
+                      "program's rules"),
 }
 
 # Scope caution (v1.16): host-name words that mark hosts programs often close

@@ -152,3 +152,30 @@ def test_without_the_2xx_rule_every_answer_counted(monkeypatch):
     monkeypatch.setattr(suggest, "real_page_hosts",
                         lambda r: sorted((r.get("fingerprint") or {}).get("hosts") or {}))
     assert by_flag(fingerprinted(FIELD_TEST))["--exposed-files"]["why"].startswith("10 hosts served")
+
+
+# --- v1.30.2: never an active check out of scope ---
+
+def test_active_suggestions_leave_out_of_scope_hosts_out():
+    results = fingerprinted([200, 200, 200])
+    results["paths"] = {"out_of_scope_hosts": ["h1", "staging"]}
+    checks = by_flag(results)
+    assert checks["--exposed-files"]["hosts"] == ["h0", "h2"]
+    assert checks["--exposed-files"]["why"].startswith(
+        "2 hosts served a real page (HTTP 2xx) (1 out of scope left out)")
+    results = enriched(paths={"out_of_scope_hosts": ["staging"]})
+    assert by_flag(results)["--fingerprint"]["why"].startswith(
+        "1 host sits on the target's own servers (1 out of scope left out)")
+
+
+def test_only_out_of_scope_hosts_means_no_active_suggestion():
+    results = enriched(paths={"out_of_scope_hosts": ["lab", "staging"]})
+    assert "--fingerprint" not in by_flag(results)
+    assert "--ports" in by_flag(results)   # passive: Shodan's records, nothing sent to the target
+
+
+def test_without_the_scope_filter_out_of_scope_hosts_were_suggested(monkeypatch):
+    # The removal test
+    monkeypatch.setattr(suggest, "out_of_scope", lambda results: set())
+    results = enriched(paths={"out_of_scope_hosts": ["lab", "staging"]})
+    assert by_flag(results)["--fingerprint"]["why"].startswith("2 hosts sit on the target's own servers")

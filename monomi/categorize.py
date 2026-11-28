@@ -36,6 +36,14 @@ RULES = [
 ]
 
 
+# Non-production words that a production word cancels (v1.30.2): names like
+# prod-sales-demo or prd-poc-portal are often real production, a demo or
+# proof of concept run in prod. The strong words (dev, staging, test, uat,
+# qa...) still count next to "prod": prod-test stays non-production.
+WEAK_NON_PRODUCTION = {"demo", "poc"}
+PRODUCTION_WORDS = ["prod", "production", "prd"]
+
+
 def _label_matches(label, word):
     """True if a label is the word, or the word followed by a number or hyphen.
 
@@ -80,10 +88,13 @@ def categorize(hostname, domain):
         sub = hostname
 
     labels = sub.split(".")
+    production = next((w for label in labels for w in PRODUCTION_WORDS if _find_match(label, w)), None)
 
     for category, words in RULES:
         for label in labels:
             for word in words:
+                if production and category == "non-production" and word in WEAK_NON_PRODUCTION:
+                    continue  # "prod" says it's production; demo/poc alone don't overrule it
                 matched = _find_match(label, word)
                 if matched == label:
                     return {

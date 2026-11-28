@@ -220,8 +220,8 @@ def exposure_table(exposure: dict, indent: str = "    ") -> None:
         print(indent + paint(f"{len(web_only)} IP(s) only serve web traffic (80/443) with no known CVEs.", GREY))
     if vendor:
         cves = sum(len(d["vulns"]) for _, d in vendor)
-        kinds = sorted({d["not_own"] for _, d in vendor})
-        print(indent + paint(f"{len(vendor)} IP(s) are someone else's server ({safe('; '.join(kinds))})"
+        kinds = not_own_kinds([d["not_own"] for _, d in vendor])
+        print(indent + paint(f"{len(vendor)} IP(s) are someone else's server ({safe(kinds)})"
                              + (f", with {cves} CVE(s) that belong to that service, not the target" if cves else "")
                              + ": not shown.", GREY))
     if edge:
@@ -229,6 +229,27 @@ def exposure_table(exposure: dict, indent: str = "    ") -> None:
     if web_only or edge:
         print(indent + paint("Full details with --json", GREY))
 
+
+def not_own_kinds(reasons) -> str:
+    """What the not-own servers are, in one short phrase (v1.30.2): the
+    "likely a vendor's platform (named only through a CNAME to X)" reasons
+    become one "likely vendors' platforms (CNAMEs to X, Y)", the way the
+    set-aside text says them; every other kind is listed once, as is.
+    Whatnot's line repeated the vendor wording four times."""
+    from monomi.gate import VENDOR_PLATFORM  # here: gate imports modules that import this one
+    prefix = f"{VENDOR_PLATFORM} (named only through a CNAME to "
+    vendors, others = set(), set()
+    for why in reasons:
+        if why.startswith(prefix) and why.endswith(")"):
+            vendors.update(v.strip() for v in why[len(prefix):-1].split(","))
+        else:
+            others.add(why)
+    parts = []
+    if len(vendors) == 1:
+        parts.append(f"{prefix}{vendors.pop()})")
+    elif vendors:
+        parts.append(f"likely vendors' platforms (named only through CNAMEs to {', '.join(sorted(vendors))})")
+    return "; ".join(parts + sorted(others))
 
 # ---------------------------------------------------------------------------
 # AI report rendering

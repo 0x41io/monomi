@@ -269,6 +269,15 @@ def enrich(hosts: list[str]) -> dict:
                     ip_info[ip]["provider"] = "AWS CloudFront"
                 elif aws_ranges.in_networks(ip, accelerators):
                     ip_info[ip]["provider"] = "AWS Global Accelerator"
+    # Vercel's blocks are announced through AWS, so Team Cymru says "AWS"
+    # (v1.30.2): name them by the IP list Monomi already treats as Vercel's
+    # edge, so the provider column agrees with the edge check
+    from monomi.internetdb import edge_from_ip
+    for ip, i in ip_info.items():
+        if i["provider"] in ("AWS", "unknown"):
+            found = edge_from_ip(ip)
+            if found:
+                i["provider"] = found[0]
 
     per_host = {}
     for host in hosts:

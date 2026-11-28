@@ -6,6 +6,8 @@ Hostnames without dots on purpose (the chat app turns dotted names into
 links); vendor CNAMEs use the reserved .invalid and .test names.
 """
 
+import pytest
+
 from monomi import gate, internetdb, suggest
 from monomi.evidence import build_evidence
 from monomi.paths import build_paths
@@ -287,3 +289,27 @@ def test_around_the_cdn_keeps_the_targets_own_server_as_an_origin():
     leads = [p for p in out["leads"] if p["rule"] == "around_cdn"]
     assert leads and BRAND_IP in leads[0]["targets"]["ips"]
     assert not any(BRAND_IP in p["targets"].get("ips", []) for p in out["set_aside"])
+
+
+# ---------- v1.30.2: the Whatnot vendors, named; one line for vendor servers ----------
+
+@pytest.mark.parametrize("cname,vendor", [
+    ("c-b8f45843711476ab038763b00f005af7.frontify.com", "Frontify"),
+    ("mx0a-0084ab01.pphosted.com", "Proofpoint"),
+    ("custom.salesloft.com", "Salesloft"),
+    ("customdomain.prod.swoogo.net", "Swoogo")])
+def test_the_whatnot_vendors_are_named_outright(cname, vendor):
+    assert internetdb.third_party_from_cname([cname])[0] == vendor
+    results = vendor_scan()
+    results["enrichment"]["hosts"]["brand"]["canonical"] = cname
+    assert gate.not_own_ips(results)[BRAND_IP] == f"third-party hosting ({vendor})"
+
+
+def test_vendor_servers_share_one_short_phrase():
+    from monomi.ui import not_own_kinds
+    why = "likely a vendor's platform (named only through a CNAME to {})"
+    reasons = [why.format("frontify.com"), why.format("swoogo.net"), why.format("frontify.com"),
+               "third-party hosting (Squarespace)", "third-party hosting (Squarespace)"]
+    assert not_own_kinds(reasons) == ("likely vendors' platforms (named only through CNAMEs to frontify.com, "
+                                      "swoogo.net); third-party hosting (Squarespace)")
+    assert not_own_kinds([why.format("akadns.net")]) == why.format("akadns.net")   # one keeps its own words

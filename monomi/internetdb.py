@@ -238,6 +238,13 @@ THIRD_PARTY_CNAMES = [
     # v1.29.4, PlayStation: help.playstation.net -> playstationpartners.service-now.com
     # is a ServiceNow instance, on ServiceNow's servers
     (".service-now.com", "ServiceNow"),
+    # v1.30.2, Whatnot: four vendors v1.30.0 set aside as "likely a vendor's
+    # platform", now named outright (brand portal, secure mail relay, sales
+    # email tracking, event ticketing)
+    (".frontify.com", "Frontify"),
+    (".pphosted.com", "Proofpoint"),
+    (".salesloft.com", "Salesloft"),
+    (".swoogo.net", "Swoogo"),
 ]
 
 # App Service names end on a shared front end ("scale unit") such as

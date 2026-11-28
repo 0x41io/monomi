@@ -38,7 +38,7 @@ import ipaddress
 import re
 
 from monomi import gate
-from monomi.categorize import RULES as CATEGORY_RULES, categorize
+from monomi.categorize import RULES as CATEGORY_RULES, _find_match, categorize
 from monomi.content import SEVERITY_ORDER
 from monomi.evidence import OWNERS
 from monomi.internetdb import cloud_infra_from_cname
@@ -242,6 +242,22 @@ def group_by_why(items: list) -> list:
     return list(groups.items())
 
 
+# Host-name words for a file-transfer service (v1.30.2, the FTP note): whole
+# words, matched like the categories (safetrans, sftp2, edi-gw yes;
+# safetransvalidate, ftpserver no)
+FILE_TRANSFER_WORDS = ["ftp", "sftp", "ftps", "mft", "edi", "filetransfer", "filegateway",
+                       "securetransfer", "safetrans"]
+
+
+def _file_transfer_host(host: str, target: str) -> bool:
+    """Whether a host is named like a file-transfer service: a label in front
+    of the target domain matches a FILE_TRANSFER_WORDS word."""
+    host = host.lower().rstrip(".")
+    target = (target or "").lower().rstrip(".")
+    front = host[: -len(target) - 1] if target and host.endswith("." + target) else host
+    return any(_find_match(label, w) for label in front.split(".") if label for w in FILE_TRANSFER_WORDS)
+
+
 # The vendor's domain in a CNAME, for display: lives in gate.py since v1.30,
 # which decides "a vendor's platform" with it
 _vendor_domain = gate.vendor_domain
@@ -423,6 +439,11 @@ def build_paths(results: dict, evidence: list[dict], scope=None) -> dict:
     for r in kinds.get("risky_service", []):
         ip = r["host"]
         on_ip = inside(exp_ips.get(ip, {}).get("hosts", []))
+        services = exp_ips.get(ip, {}).get("risky", [])
+        # FTP alone on a host named like a file-transfer service (v1.30.2): a
+        # note to check FTPS vs plain FTP, never a change to the tier
+        transfer = (services and all(s.split("/", 1)[0] == "21" for s in services)
+                    and any(_file_transfer_host(h, target) for h in on_ip))
         hosts = ", ".join(on_ip[:3]) or ip
         steps = [
             _step(f"{ip} ({hosts}) has services open to the internet that usually "
@@ -433,7 +454,8 @@ def build_paths(results: dict, evidence: list[dict], scope=None) -> dict:
         candidates.append(_path(f"Attack the exposed services on {ip}", "High", steps,
                                 "Direct access to the server or its data", [_action([r])], door=[r],
                                 hosts=on_ip, ips=[ip], rule="exposed_service",
-                                targets=_targets(on_ip, [ip], services=exp_ips.get(ip, {}).get("risky", []))))
+                                program_note="file_transfer" if transfer else None,
+                                targets=_targets(on_ip, [ip], services=services)))
 
     # Which IPs each live host is on, for C2, D and E
     enr = results.get("enrichment") or {}

@@ -1247,3 +1247,41 @@ def test_without_the_api_gateway_rule_the_vendor_check_still_sets_it_aside(monke
     assert not any("52.25.236.1" in p["title"] for p in out["paths"] + out["leads"])
     aside = next(p for p in out["set_aside"] if p["title"] == "Exploit known flaws on 52.25.236.1")
     assert "likely a vendor's platform (named only through a CNAME to amazonaws.com)" in aside["why"]
+
+
+# --- v1.30.2: FTP on a file-transfer host gets a note, never a new tier ---
+
+def ftp_results(host="safetrans", risky=("21/FTP",)):
+    results = lab_results()
+    results["subdomains"].append(host)
+    results["enrichment"]["hosts"][host] = {"ips": ["198.51.100.51"], "provider": "unknown"}
+    results["exposure"] = {"ips": {"198.51.100.51": {
+        "shared_edge": False, "hosts": [host], "ports": [21, 22, 443], "tags": [], "risky": list(risky),
+        "vulns": []}}}
+    return results
+
+
+def ftp_path(out):
+    return next(p for p in out["paths"] + out["leads"] if p["rule"] == "exposed_service")
+
+
+def test_ftp_on_a_file_transfer_host_carries_a_note():
+    out, _ = run(ftp_results())
+    p = ftp_path(out)
+    assert p in out["paths"]   # still an attack path: the note never changes the tier
+    assert any(n.startswith("FTP is expected on a host named like a file-transfer service")
+               for n in p["gate"]["notes"])
+
+
+@pytest.mark.parametrize("host,risky", [("safetransvalidate", ("21/FTP",)), ("www2", ("21/FTP",)),
+                                        ("safetrans", ("21/FTP", "3389/RDP"))])
+def test_no_note_for_other_names_or_other_services(host, risky):
+    out, _ = run(ftp_results(host, risky))
+    assert not any("file-transfer" in n for n in ftp_path(out)["gate"]["notes"])
+
+
+def test_without_the_file_transfer_words_there_was_no_note(monkeypatch):
+    from monomi import paths as mod
+    monkeypatch.setattr(mod, "FILE_TRANSFER_WORDS", [])
+    out, _ = run(ftp_results())
+    assert not any("file-transfer" in n for n in ftp_path(out)["gate"]["notes"])
