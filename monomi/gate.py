@@ -35,8 +35,8 @@ which Monomi can't know, so the note only says to check them.
 
 from monomi.categorize import _find_match
 from monomi.internetdb import (SHARED_EDGE, SHARED_FRONT_DOOR, THIRD_PARTY_HOSTING, cloud_infra_from_cname,
-                               edge_from_cname, edge_from_ip, front_door_from_cname, third_party_from_cname,
-                               third_party_from_ip)
+                               dns_steering_from_cname, edge_from_cname, edge_from_ip, front_door_from_cname,
+                               third_party_from_cname, third_party_from_ip)
 
 # Kinds of path bug bounty programs often list as out of scope (gate "notes")
 PROGRAM_NOTES = {
@@ -97,6 +97,8 @@ def foreign_cnames(results: dict) -> dict[str, str]:
     """Hosts whose CNAME leaves the target's domain -> where it ends (v1.23,
     in the gate since v1.30). A CNAME to a load balancer or VM the target
     rents (AWS, Azure, Google) doesn't count: that's still the target's server.
+    Nor does one to a DNS-only steering service (Akamai GTM, Azure Traffic
+    Manager), which hands back the target's own address.
     Empty without a target, since "outside" means nothing then."""
     target = results.get("target", "")
     if not target:
@@ -104,9 +106,31 @@ def foreign_cnames(results: dict) -> dict[str, str]:
     out = {}
     for h, d in ((results.get("enrichment") or {}).get("hosts") or {}).items():
         cname = d.get("canonical")
-        if cname and not _under(cname.lower().rstrip("."), target) and not cloud_infra_from_cname([cname]):
+        if (cname and not _under(cname.lower().rstrip("."), target)
+                and not cloud_infra_from_cname([cname]) and not dns_steering_from_cname([cname])):
             out[h] = cname
     return out
+
+
+def _squash(text: str) -> str:
+    """Lowercase letters and digits only: 'WELLSFARGO-10837' -> 'wellsfargo10837'."""
+    return "".join(c for c in (text or "").lower() if c.isalnum())
+
+
+def on_target_network(results: dict, ip: str, host: dict | None = None) -> bool:
+    """Whether the IP's network owner carries the target's name (v1.30): a
+    network named WELLSFARGO-10837 is Wells Fargo's own, whatever a CNAME on
+    the way says. The name is the target's registrable label (wellsfargo for
+    wellsfargo.com), 4 letters or more so a short one can't match by chance."""
+    target = results.get("target", "")
+    label = _squash(vendor_domain(target).split(".")[0]) if target else ""
+    if len(label) < 4:
+        return False
+    info = ((results.get("enrichment") or {}).get("ip_info") or {}).get(ip) or {}
+    names = [info.get("provider"), info.get("as_name"), info.get("raw_as_name")]
+    if not info and host:
+        names.append(host.get("provider"))  # a saved scan without ip_info
+    return any(label in _squash(n) for n in names if n)
 
 
 def vendor_cname_ips(results: dict) -> dict[str, str]:
@@ -115,16 +139,18 @@ def vendor_cname_ips(results: dict) -> dict[str, str]:
     another domain's CNAME: one host with a plain A record (or a CNAME inside
     the target, or to a rented load balancer) makes it the target's server.
     The vendor is named, known or not, so a person can still decide: it may be
-    the target's own second domain."""
+    the target's own second domain. An IP on a network named for the target
+    is never one: its owner is the strongest proof there is."""
     foreign = foreign_cnames(results)
+    enr_hosts = (results.get("enrichment") or {}).get("hosts") or {}
     hosts_on = {}  # public IP -> every host on it
-    for h, d in ((results.get("enrichment") or {}).get("hosts") or {}).items():
+    for h, d in enr_hosts.items():
         for ip in d.get("ips", []):
             if ip not in d.get("private_ips", []):
                 hosts_on.setdefault(ip, []).append(h)
     out = {}
     for ip, hosts in hosts_on.items():
-        if all(h in foreign for h in hosts):
+        if all(h in foreign for h in hosts) and not on_target_network(results, ip, enr_hosts[hosts[0]]):
             vendors = ", ".join(sorted({vendor_domain(foreign[h]) for h in hosts}))
             out[ip] = f"{VENDOR_PLATFORM} (named only through a CNAME to {vendors})"
     return out

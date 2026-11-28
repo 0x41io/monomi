@@ -263,6 +263,29 @@ CLOUD_INFRA_CNAMES = [
 ]
 
 
+# DNS-only traffic steering (v1.30): the service answers the DNS question and
+# hands back the customer's own server's address, so a CNAME ending here
+# names no one else's server. Akamai GTM ends the chain at *.akadns.net and
+# returns the A records itself (Wells Fargo: safetrans -> ...akadns.net ->
+# Wells Fargo's own network). Akamai's CDN ends at akamaiedge.net instead.
+DNS_STEERING_CNAMES = [
+    (re.compile(r"\.akadns\.net$"), "Akamai Global Traffic Management"),
+    (re.compile(r"\.trafficmanager\.net$"), "Azure Traffic Manager"),
+]
+
+
+def dns_steering_from_cname(names) -> tuple[str, str] | None:
+    """Which DNS-only traffic steering service a CNAME ends at, if any (v1.30).
+
+    'safetrans.d04-adcs-wells.akadns.net' -> ('Akamai Global Traffic Management', ...)
+    """
+    for name in sorted(n.lower().rstrip(".") for n in names if n):
+        for pattern, kind in DNS_STEERING_CNAMES:
+            if pattern.search(name):
+                return kind, name
+    return None
+
+
 def cloud_infra_from_cname(names) -> tuple[str, str] | None:
     """Which rented cloud server a CNAME points to, if any. App Service's
     shared front ends match third_party_from_cname first: callers check that one before this.

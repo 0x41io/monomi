@@ -225,3 +225,65 @@ def test_check_ports_hands_the_domain_to_the_cve_labels(monkeypatch, tmp_path):
     monkeypatch.setattr(mcp_server.internetdb, "lookup", lookup)
     result = mcp_server.check_ports(["lab", "brand"], domain="lab")
     assert seen == ["lab"] and result["vendor_check"].startswith("on: ")
+
+
+# ---------- v1.30, from the Wells Fargo run: the target's own servers stay its own ----------
+
+def bank_scan():
+    """Like Wells Fargo: safetrans is a CNAME to Akamai GTM (DNS only) and
+    brand a CNAME to a vendor no list knows, but brand's IP is on a network
+    named for the target. www sits behind a CDN; brand answers web requests."""
+    results = vendor_scan()
+    results["target"] = "wfbank"
+    hosts = results["enrichment"]["hosts"]
+    hosts["safetrans"] = {"ips": ["198.51.100.51"], "provider": "unknown", "dns": "live",
+                          "canonical": "safetrans.d04-adcs-wfbank.akadns.net"}
+    hosts["www"] = {"ips": ["203.0.113.9"], "provider": "Cloudflare", "dns": "live"}
+    results["subdomains"] += ["safetrans", "www"]
+    results["sources"]["certlog"]["subdomains"] = list(results["subdomains"])
+    results["enrichment"]["ip_info"] = {BRAND_IP: {"provider": "WFBANK-10837", "as_name": "WFBANK-10837"}}
+    results["fingerprint"] = {"hosts": {"brand": {
+        "collected_at": None, "status": 200, "header_issues": [],
+        "techs": [{"tech": "nginx", "version": None, "evidence": "Server header"}]}}}
+    return results
+
+
+def test_a_cname_to_dns_steering_is_still_the_targets_server():
+    assert internetdb.dns_steering_from_cname(["x.d04-adcs-wells.akadns.net"])[0] == "Akamai Global Traffic Management"
+    assert internetdb.dns_steering_from_cname(["evilakadns.net"]) is None   # a dot first: someone else's domain
+    assert "198.51.100.51" not in gate.not_own_ips(bank_scan())
+
+
+def test_without_the_steering_list_akamai_gtm_was_a_vendor(monkeypatch):
+    # The removal test: how the Wells Fargo run looked (safetrans set aside)
+    monkeypatch.setattr(internetdb, "DNS_STEERING_CNAMES", [])
+    assert gate.not_own_ips(bank_scan())["198.51.100.51"].startswith("likely a vendor's platform")
+
+
+def test_a_server_on_the_targets_own_network_is_never_a_vendors():
+    results = bank_scan()
+    assert gate.on_target_network(results, BRAND_IP)
+    assert BRAND_IP not in gate.not_own_ips(results)
+    # the ticket vendor's IP has no network owner named for the target: still a vendor's
+    assert gate.not_own_ips(results)[TICKETS_IP].startswith("likely a vendor's platform")
+
+
+def test_without_the_owner_check_the_targets_server_was_a_vendor(monkeypatch):
+    # The removal test: the network owner is what keeps it the target's
+    monkeypatch.setattr(gate, "on_target_network", lambda results, ip, host=None: False)
+    assert gate.not_own_ips(bank_scan())[BRAND_IP].startswith("likely a vendor's platform")
+
+
+def test_a_short_target_name_never_matches_a_network_owner():
+    results = bank_scan()
+    results["target"] = "wf"
+    results["enrichment"]["ip_info"][BRAND_IP]["provider"] = "WF-NETWORKS"
+    assert not gate.on_target_network(results, BRAND_IP)
+
+
+def test_around_the_cdn_keeps_the_targets_own_server_as_an_origin():
+    # Rule F asks the gate (v1.30): brand's server is an origin to try, not set aside
+    out = run(bank_scan())
+    leads = [p for p in out["leads"] if p["rule"] == "around_cdn"]
+    assert leads and BRAND_IP in leads[0]["targets"]["ips"]
+    assert not any(BRAND_IP in p["targets"].get("ips", []) for p in out["set_aside"])

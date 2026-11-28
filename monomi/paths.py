@@ -663,11 +663,12 @@ def build_paths(results: dict, evidence: list[dict], scope=None) -> dict:
         # Every origin candidate, with the hosts pointing straight at it. Hosts
         # whose name points outside the target's domain don't show it's the
         # target's server (v1.23): an IP named only through them is set aside below
+        vendor_ips = gate.vendor_cname_ips(results)  # the gate decides (v1.30)
         own, outside = [], {}
         for ip in sorted(web):
             direct = [h for h in hosts_of[ip] if h not in foreign]
-            if direct:
-                own.append({"ip": ip, "hosts": direct})
+            if ip not in vendor_ips:
+                own.append({"ip": ip, "hosts": direct or hosts_of[ip]})
             else:
                 via = "; ".join(f"{h} -> {foreign[h]}" for h in hosts_of[ip][:3])
                 outside[ip] = (f"a server named only through CNAMEs outside {target} ({via}), "
