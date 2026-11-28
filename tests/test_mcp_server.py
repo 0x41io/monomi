@@ -1382,3 +1382,34 @@ def test_active_status_takes_only_a_job_id(bad):
 def test_an_unknown_job_is_a_clean_error(results_dir, no_jobs):
     with pytest.raises(mcp_server.ToolError, match="no job"):
         mcp_server.active_status("20261123-190000-zzzz-zzzz")
+
+
+# --- v1.30.1 (issue #30): an active batch says why it's the size it is -------------
+
+def test_a_batch_cut_by_the_rate_says_so(monkeypatch):
+    monkeypatch.setattr(mcp_server, "LIMITER", mcp_server.rate.Limiter(1))
+    batch = mcp_server.check_exposed_files([f"h{i}" for i in range(10)])["batch"]
+    assert batch["size"] == 2 and batch["per_call"] == 2 and batch["limited_by"] == "rate"
+    assert batch["rate_per_second"] == 1 and batch["time_budget_seconds"] == mcp_server.ACTIVE_BUDGET
+    assert batch["max_requests_per_host"] == mcp_server.exposed.MAX_REQUESTS == 14   # 40 s / 14 = 2 hosts
+    assert batch["note"].startswith("At 1 request(s)/second, 2 host(s) fit in one call")
+    assert "start=2" in batch["note"] and "the CLI" in batch["note"]
+
+
+def test_a_fast_rate_is_limited_by_the_host_cap_only(monkeypatch):
+    monkeypatch.setattr(mcp_server, "LIMITER", mcp_server.rate.Limiter(1000))
+    batch = mcp_server.check_exposed_files([f"h{i}" for i in range(7)])["batch"]
+    assert batch["limited_by"] == "max_hosts" and batch["size"] == 7 and "note" not in batch   # nothing left over
+    batch = mcp_server.check_exposed_files([f"h{i}" for i in range(25)])["batch"]
+    assert batch["per_call"] == mcp_server.MAX_EXP_HOSTS
+    assert batch["note"] == (f"At most {mcp_server.MAX_EXP_HOSTS} host(s) per approval: "
+                             "call again with start=10 for the rest.")
+
+
+@pytest.mark.parametrize("tool", ["fingerprint_hosts", "probe_hosts"])
+def test_every_rate_limited_tool_explains_its_batch(monkeypatch, tool):
+    monkeypatch.setattr(mcp_server, "LIMITER", mcp_server.rate.Limiter(1))
+    batch = getattr(mcp_server, tool)([f"h{i}" for i in range(40)])["batch"]
+    assert {"per_call", "limited_by", "max_requests_per_host", "rate_per_second",
+            "time_budget_seconds"} <= set(batch)
+    assert batch["size"] == batch["per_call"] and batch["note"]

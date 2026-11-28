@@ -1275,6 +1275,10 @@ def show_next_checks(results: dict, cves_saved: bool = False) -> None:
     for c in checks:
         active = "ACTIVE, sends requests to the target: " if c["active"] else ""
         print(f"    {c['flag']:<{width}}  {active}{ui.safe(c['why'])}")
+        if c.get("hosts"):  # the hosts it's about (v1.30.1), so --hosts can aim it
+            shown = ", ".join(ui.safe(h) for h in c["hosts"][:8])
+            more = f" and {len(c['hosts']) - 8} more" if len(c["hosts"]) > 8 else ""
+            print(f"    {'':<{width}}  on: {shown}{more}")
 
 
 def write_ai_report(results: dict) -> None:

@@ -111,3 +111,44 @@ def test_third_party_hosting_is_not_one_of_the_targets_own_servers():
     results["enrichment"]["hosts"]["shop"] = {"ips": ["192.0.2.77"], "canonical": None,
                                               "dns": "live", "provider": "Shopify"}
     assert set(suggest._own_ips(results)) == {"198.51.100.7"}
+
+
+# --- v1.30.1 (issue #29): only a 2xx page is a real page ----------------------------
+
+def fingerprinted(statuses):
+    """enriched() plus a --fingerprint run: one host per status."""
+    hosts = {f"h{i}": {"status": s, "techs": [], "header_issues": []} for i, s in enumerate(statuses)}
+    return enriched(fingerprint={"hosts": hosts})
+
+
+FIELD_TEST = [200, 200, 200, 403, 403, 403, 403, 503, 503, 404]   # 10 hosts, 3 real pages
+
+
+def by_flag(results):
+    return {c["flag"]: c for c in suggest.next_checks(results)}
+
+
+def test_only_hosts_with_a_2xx_page_count_as_real_pages():
+    checks = by_flag(fingerprinted(FIELD_TEST))
+    for flag in ("--exposed-files", "--content"):
+        assert checks[flag]["why"].startswith("3 hosts served a real page (HTTP 2xx)")
+        assert checks[flag]["hosts"] == ["h0", "h1", "h2"]   # named, so the next check targets them
+
+
+def test_no_real_page_means_no_exposed_files_or_content_suggestion():
+    checks = by_flag(fingerprinted([403, 404, 503, 500]))
+    assert "--exposed-files" not in checks and "--content" not in checks
+
+
+def test_probe_counts_the_final_page_after_redirects():
+    results = enriched(probe={"hosts": {"moved": {"status": 200, "chain": [{"status": 301}]},
+                                        "blocked": {"status": 302, "redirect_blocked": "elsewhere"},
+                                        "down": {"status": 503}}})
+    assert by_flag(results)["--exposed-files"]["hosts"] == ["moved"]
+
+
+def test_without_the_2xx_rule_every_answer_counted(monkeypatch):
+    # The removal test: the field test's "10 hosts served a real page"
+    monkeypatch.setattr(suggest, "real_page_hosts",
+                        lambda r: sorted((r.get("fingerprint") or {}).get("hosts") or {}))
+    assert by_flag(fingerprinted(FIELD_TEST))["--exposed-files"]["why"].startswith("10 hosts served")

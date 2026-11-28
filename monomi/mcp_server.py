@@ -215,6 +215,30 @@ def hosts_per_call(tool: str, maximum: int, per_host: int) -> int:
     return min(maximum, fits)
 
 
+def batch_why(maximum: int, per_host: int, per_call: int, batch: dict) -> dict:
+    """Why one call of an active tool checks the hosts it does (v1.30.1,
+    issue #30): the batch info plus what limited it. "rate" when the server's
+    --rate fits fewer hosts than the tool's cap into ACTIVE_BUDGET seconds
+    (each host may need up to per_host requests), else "max_hosts". A note
+    says what to do when hosts were left for later calls."""
+    rate = LIMITER.rate
+    by_rate = bool(rate) and per_call < maximum
+    out = {**batch, "per_call": per_call, "limited_by": "rate" if by_rate else "max_hosts",
+           "max_hosts": maximum, "max_requests_per_host": per_host,
+           "rate_per_second": rate or None, "time_budget_seconds": ACTIVE_BUDGET}
+    if batch.get("next_start") is not None:
+        if by_rate:
+            out["note"] = (
+                f"At {rate:g} request(s)/second, {per_call} host(s) fit in one call (up to {per_host} "
+                f"requests each, within {ACTIVE_BUDGET}s), so the rest need more approvals: call again "
+                f"with start={batch['next_start']}. Or use the CLI, which has no time limit, or raise the "
+                "rate with `python monomi.py mcp setup --rate N` if the program allows it.")
+        else:
+            out["note"] = (f"At most {maximum} host(s) per approval: call again with "
+                           f"start={batch['next_start']} for the rest.")
+    return out
+
+
 def check_rate(tool: str) -> None:
     """Refuse an active tool when the server's --rate can't be used."""
     if RATE_PROBLEM:
@@ -827,10 +851,14 @@ def fingerprint_hosts(hostnames: list[str] | None = None, hosts_file: str | None
     file in Monomi's scans folder, like the "full_results_file" from
     find_subdomains (.json) or a .txt list with one host per line. A big file
     goes in batches of 30: call again with "start" set to batch.next_start.
+    "batch" says why a call checks the hosts it does: "limited_by" is "rate"
+    when the server's --rate fits fewer hosts into one call (with the numbers),
+    else "max_hosts"; a "note" says what to do when hosts were left over.
     """
     check_rate("fingerprint_hosts")
     per_call = hosts_per_call("fingerprint_hosts", MAX_FP_HOSTS, FP_REQUESTS_PER_HOST)
     checked, skipped, rejected, batch = pick_hosts(hostnames, hosts_file, start, per_call)
+    batch = batch_why(MAX_FP_HOSTS, FP_REQUESTS_PER_HOST, per_call, batch)
     return approval_request("fingerprint_hosts", checked, skipped, rejected, batch)
 
 
@@ -941,10 +969,14 @@ def check_exposed_files(hostnames: list[str] | None = None, hosts_file: str | No
     At most 10 hostnames per approval. Pass "hostnames", or "hosts_file" (a
     .json/.txt file in Monomi's scans folder); a big file goes in batches
     of 10: call again with "start" set to batch.next_start.
+    "batch" says why a call checks the hosts it does: "limited_by" is "rate"
+    when the server's --rate fits fewer hosts into one call (with the numbers),
+    else "max_hosts"; a "note" says what to do when hosts were left over.
     """
     check_rate("check_exposed_files")
     per_call = hosts_per_call("check_exposed_files", MAX_EXP_HOSTS, exposed.MAX_REQUESTS)
     checked, skipped, rejected, batch = pick_hosts(hostnames, hosts_file, start, per_call)
+    batch = batch_why(MAX_EXP_HOSTS, exposed.MAX_REQUESTS, per_call, batch)
     return approval_request("check_exposed_files", checked, skipped, rejected, batch)
 
 
@@ -1049,11 +1081,15 @@ def probe_hosts(hostnames: list[str] | None = None, hosts_file: str | None = Non
     At most 10 hostnames per approval. Pass "hostnames", or "hosts_file" (a
     .json/.txt file in Monomi's scans folder); a big file goes in batches:
     call again with "start" set to batch.next_start.
+    "batch" says why a call checks the hosts it does: "limited_by" is "rate"
+    when the server's --rate fits fewer hosts into one call (with the numbers),
+    else "max_hosts"; a "note" says what to do when hosts were left over.
     """
     check_rate("probe_hosts")
-    per_call = hosts_per_call("probe_hosts", MAX_PROBE_HOSTS,
-                              approvals.TOOLS["probe_hosts"]["max_per_host"])
+    per_host = approvals.TOOLS["probe_hosts"]["max_per_host"]
+    per_call = hosts_per_call("probe_hosts", MAX_PROBE_HOSTS, per_host)
     checked, skipped, rejected, batch = pick_hosts(hostnames, hosts_file, start, per_call)
+    batch = batch_why(MAX_PROBE_HOSTS, per_host, per_call, batch)
     return approval_request("probe_hosts", checked, skipped, rejected, batch)
 
 

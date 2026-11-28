@@ -23,6 +23,26 @@ def _own_ips(results: dict) -> dict:
     return own
 
 
+# How many hosts a suggestion names (v1.30.1): enough to aim the next check
+NAMED_HOSTS = 20
+
+
+def real_page_hosts(results: dict) -> list[str]:
+    """Hosts whose page answered with HTTP 2xx, from --fingerprint or --probe
+    (v1.30.1, issue #29): the only ones where exposed-files can find scripts
+    and source maps, or content discovery has a real page to compare against.
+    A 403, 404 or 503 answered, but it isn't a real page. Same rule as the
+    header check, which judges 2xx responses only. For --probe, the final
+    response after redirects counts."""
+    hosts = set()
+    for key in ("fingerprint", "probe"):
+        for host, r in ((results.get(key) or {}).get("hosts") or {}).items():
+            status = (r or {}).get("status")
+            if isinstance(status, int) and 200 <= status < 300:
+                hosts.add(host)
+    return sorted(hosts)
+
+
 def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -35,8 +55,11 @@ def next_checks(results: dict, cves_saved: bool = False) -> list[dict]:
     """
     out = []
 
-    def add(flag, mcp_tool, why, active=False):
-        out.append({"flag": flag, "mcp_tool": mcp_tool, "active": active, "why": why})
+    def add(flag, mcp_tool, why, active=False, hosts=None):
+        item = {"flag": flag, "mcp_tool": mcp_tool, "active": active, "why": why}
+        if hosts is not None:
+            item["hosts"] = hosts[:NAMED_HOSTS]  # the hosts it's about, so the next check targets them
+        out.append(item)
 
     hosts = results.get("subdomains", [])
     target = results.get("target", "the domain")
@@ -63,19 +86,22 @@ def next_checks(results: dict, cves_saved: bool = False) -> list[dict]:
             add("--fingerprint", "fingerprint_hosts",
                 f"{_count(len(on_own), 'host sits', 'hosts sit')} on the target's own servers: one homepage "
                 "request each shows the web server, its version and its security headers", active=True)
-    # Hosts that answered with a page: from --fingerprint, or --probe (v1.25)
-    answered = set((results.get("fingerprint") or {}).get("hosts") or {}) \
-        | set((results.get("probe") or {}).get("hosts") or {})
-    if answered and "exposed_files" not in results:
+    # Hosts that served a real page (HTTP 2xx): from --fingerprint, or --probe
+    # (v1.25). Only those (v1.30.1, issue #29): a 403 or 503 answered, but
+    # there's no page there for exposed-files or content discovery to read
+    pages = real_page_hosts(results)
+    if pages and "exposed_files" not in results:
         add("--exposed-files", "check_exposed_files",
-            f"{_count(len(answered), 'host served', 'hosts served')} a real page: this checks whether "
-            "any serve a public API spec (OpenAPI/Swagger) or a JavaScript source map", active=True)
-    if answered and "content" not in results:
+            f"{_count(len(pages), 'host served', 'hosts served')} a real page (HTTP 2xx): this checks "
+            "whether any serve a public API spec (OpenAPI/Swagger) or a JavaScript source map",
+            active=True, hosts=pages)
+    if pages and "content" not in results:
         from monomi import content
         add("--content", "discover_content",
-            f"{_count(len(answered), 'host served', 'hosts served')} a real page: content discovery tries "
-            f"about {len(content.PATHS)} paths on each (an exposed .git or .env, backups, debug pages, "
-            "admin panels) and counts a file only when its content is the real thing", active=True)
+            f"{_count(len(pages), 'host served', 'hosts served')} a real page (HTTP 2xx): content "
+            f"discovery tries about {len(content.PATHS)} paths on each (an exposed .git or .env, backups, "
+            "debug pages, admin panels) and counts a file only when its content is the real thing",
+            active=True, hosts=pages)
     if "email" not in results:
         add("--email", "check_email_auth",
             f"not checked yet: whether someone can send email pretending to be {target} (DNS lookups only)")
