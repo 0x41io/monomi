@@ -530,6 +530,8 @@ def run_enrich(results: dict, ports_on: bool) -> dict:
     ui.provider_bars(data["providers"], total)
     mark_certificates(data, results)
     show_wildcards(data, results["target"])
+    data["by_source"] = source_value(results, data)
+    show_source_value(data["by_source"])
     if data["private_ip_hosts"]:
         print()
         warn(
@@ -539,6 +541,38 @@ def run_enrich(results: dict, ports_on: bool) -> dict:
         for h in data["private_ip_hosts"]:
             print(f"    {ui.paint(h, ui.YELLOW)}  {', '.join(data['hosts'][h]['private_ips'])}")
     return data
+
+
+def source_value(results: dict, data: dict) -> dict:
+    """What each source was worth on this scan (v1.32.1): {source: {"names":
+    hostnames it gave, "live": how many resolve to an address now (wildcard-only
+    names don't count), "only": live hosts no other source gave}}. Pure
+    counting over --enrich's answers: no new lookups."""
+    hosts = data.get("hosts", {})
+    live = {h for h, d in hosts.items() if d.get("ips")}
+    given = {name: set(r.get("subdomains", [])) for name, r in results.get("sources", {}).items()}
+    out = {}
+    for name, names in given.items():
+        others = set().union(*(v for k, v in given.items() if k != name))
+        out[name] = {"names": len(names), "live": len(names & live), "only": len((names & live) - others)}
+    return out
+
+
+def source_label(name: str) -> str:
+    return DISPLAY_NAMES.get(name) or report.SOURCE_LABELS.get(name, name)
+
+
+def show_source_value(by_source: dict) -> None:
+    """One line per source, most live hosts first: how many of its names are
+    live, and how many live hosts only it found."""
+    if len(by_source) < 2:
+        return
+    print()
+    info('Live hosts per source ("only" = no other source found it):')
+    width = max(len(source_label(n)) for n in by_source)
+    for name, v in sorted(by_source.items(), key=lambda kv: (-kv[1]["live"], kv[0])):
+        only = f", {v['only']} only here" if v["only"] else ""
+        print(f"    {source_label(name):<{width}}  {v['live']} of {v['names']} live{only}")
 
 
 # Sources that list names from TLS certificates. A certificate issued for an

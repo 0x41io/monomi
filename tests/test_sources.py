@@ -216,3 +216,49 @@ def test_a_hosts_a_record_onto_sendgrid_is_not_the_targets_server():
     assert suggest._own_ips(results) == {"93.184.216.34": ["app.example.test"]}
     fingerprint = next(c for c in suggest.next_checks(results) if c["flag"] == "--fingerprint")
     assert fingerprint["why"].startswith("1 host sits on the target's own servers")
+
+
+# ---------- live hosts per source (v1.32.1) ----------
+
+def test_source_value_counts_live_and_only_here():
+    results = {"sources": {
+        "certspotter": {"subdomains": ["a.example.test", "b.example.test", "dead.example.test"]},
+        "subdomain.center": {"subdomains": ["a.example.test", "c.example.test", "x1.example.test",
+                                            "x2.example.test", "wild.example.test"]},
+        "reverse DNS": {"subdomains": ["c.example.test"]}}}
+    data = {"hosts": {"a.example.test": {"ips": ["93.184.216.34"]}, "b.example.test": {"ips": ["93.184.216.35"]},
+                      "c.example.test": {"ips": ["93.184.216.36"]}, "dead.example.test": {"ips": []},
+                      "x1.example.test": {"ips": []}, "x2.example.test": {"ips": []}}}
+    # wild.example.test isn't in hosts: set aside as wildcard-only, never live
+    assert cli.source_value(results, data) == {
+        "certspotter": {"names": 3, "live": 2, "only": 1},          # b only here
+        "subdomain.center": {"names": 5, "live": 2, "only": 0},     # c is also reverse DNS's
+        "reverse DNS": {"names": 1, "live": 1, "only": 0}}
+
+
+def test_source_value_is_printed_most_live_first(capsys):
+    cli.show_source_value({"subdomain.center": {"names": 247, "live": 40, "only": 12},
+                           "certspotter": {"names": 51, "live": 45, "only": 0},
+                           "parent name": {"names": 8, "live": 8, "only": 8}})
+    lines = [line.strip() for line in capsys.readouterr().out.splitlines() if " live" in line]
+    assert lines == ["Cert Spotter      45 of 51 live",
+                     "subdomain.center  40 of 247 live, 12 only here",
+                     "parent names      8 of 8 live, 8 only here"]
+
+
+def test_one_source_prints_nothing(capsys):
+    cli.show_source_value({"certspotter": {"names": 3, "live": 2, "only": 2}})
+    assert capsys.readouterr().out == ""
+
+
+def test_source_value_is_saved_in_the_enrichment(monkeypatch):
+    monkeypatch.setattr(cli.enrich, "enrich", lambda hosts: {
+        "hosts": {h: {"ips": ["93.184.216.34"], "provider": "Example", "country": "US"} for h in hosts},
+        "asn_error": None, "resolved": len(hosts), "unique_ips": 1, "providers": {"Example": len(hosts)},
+        "private_ip_hosts": []})
+    results = {"target": D, "subdomains": ["a.example.test", "b.example.test"],
+               "sources": {"certspotter": {"subdomains": ["a.example.test"]},
+                           "hackertarget": {"subdomains": ["a.example.test", "b.example.test"]}}}
+    data = cli.run_enrich(results, ports_on=False)
+    assert results["enrichment"]["by_source"]["hackertarget"] == {"names": 2, "live": 2, "only": 1}
+    assert data is results["enrichment"]
