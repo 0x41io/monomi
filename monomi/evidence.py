@@ -64,8 +64,10 @@ def build_evidence(results: dict) -> list[dict]:
         })
 
     # 1. Which sources found each hostname
-    seen_by = {}
+    seen_by, how = {}, {}
     for r in results["sources"].values():
+        for host, way in (r.get("found_via") or {}).items():
+            how.setdefault(host, []).append(way)   # parent name / reverse DNS (v1.31): how it was found
         for host in r["subdomains"]:
             source = {"name": r["source"] + (" (saved copy)" if r.get("from_saved") else ""),
                       "collected_at": r.get("collected_at")}
@@ -76,7 +78,8 @@ def build_evidence(results: dict) -> list[dict]:
             seen_by.setdefault(host, []).append(source)
     for host in results["subdomains"]:
         names = ", ".join(s["name"] for s in seen_by[host])
-        add(f"{host} was found by {names}", seen_by[host])
+        detail = f" ({'; '.join(how[host])})" if host in how else ""
+        add(f"{host} was found by {names}{detail}", seen_by[host])
 
     # 2. DNS and hosting (from --enrich)
     enr = results.get("enrichment")

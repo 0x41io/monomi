@@ -81,6 +81,16 @@ def mcp_no_rate_limit(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_expand_dns(monkeypatch):
+    """Parent names and reverse DNS (v1.31) run with every --enrich scan. No
+    test reaches real DNS: nothing resolves and no address has a PTR name,
+    so they find nothing unless a test sets expand.RESOLVE / expand.PTR."""
+    from monomi import expand
+    monkeypatch.setattr(expand, "RESOLVE", lambda hosts: {h: {"ips": [], "canonical": None} for h in hosts})
+    monkeypatch.setattr(expand, "PTR", lambda ip: None)
+
+
+@pytest.fixture(autouse=True)
 def probe_dns_is_public(monkeypatch):
     """--probe checks where every redirect's host resolves (v1.25). No test
     reaches real DNS: every name resolves to a public address unless a test

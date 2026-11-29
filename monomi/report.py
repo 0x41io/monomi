@@ -26,7 +26,7 @@ SEVERITIES = ("High", "Medium", "Low")
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 # How source keys are shown (the same names the terminal uses)
 SOURCE_LABELS = {"certspotter": "Cert Spotter", "otx": "AlienVault OTX", "subfinder": "subfinder import",
-                 "bbot": "BBOT import"}
+                 "bbot": "BBOT import", "parent name": "parent names", "reverse DNS": "reverse DNS"}
 CSV_COLUMNS = ["id", "host", "finding", "owners", "attack_paths",
                "worst_path_severity", "fix_first", "source", "collected_at"]
 

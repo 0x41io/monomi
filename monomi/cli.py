@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, wait as wait_for
 from monomi.collectors import certspotter, crtsh, crtsh_db, otx, saved
 from monomi.common import VERSION, is_hostname, now_utc
 from monomi.importers import bbot, spiderfoot, subfinder
-from monomi import (activelog, content, doctor, emailauth, enrich, evidence, exposed, fingerprint, gate,
+from monomi import (activelog, content, doctor, emailauth, enrich, evidence, expand, exposed, fingerprint, gate,
                     history, home, internetdb, mcp_setup, paths, probe, rate, report, research,
                     scope, suggest, takeover, threatintel, ui)
 from monomi.ui import fail, good, info, warn
@@ -72,6 +72,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="save the report as files: all, or any of md,html,csv (e.g. --export html,csv)")
     parser.add_argument("--ai", action="store_true", help="have Claude write a summary report (needs ANTHROPIC_API_KEY)")
     parser.add_argument("--enrich", action="store_true", help="resolve hosts to IPs and look up hosting provider/ASN (sends DNS queries)")
+    parser.add_argument("--no-expand", action="store_true",
+                        help="with --enrich, don't look for more hosts through parent names and "
+                             "reverse DNS of found addresses (v1.31; DNS lookups only)")
     parser.add_argument("--ports", action="store_true", help="look up open ports and known CVEs in Shodan's InternetDB (passive; turns on --enrich)")
     parser.add_argument("--cves", metavar="FILE", help="save every CVE found by --ports to a file (feed it to kaidoku --file)")
     parser.add_argument("--fingerprint", action="store_true", help="ACTIVE: one homepage request per live host to spot web server/framework (turns on --enrich)")
@@ -280,6 +283,36 @@ def add_bbot(results: dict, path: str, domain: str) -> bool:
     return True
 
 
+def run_expand(results: dict, domain: str) -> None:
+    """--enrich (v1.31): look for more of the target's hosts through parent
+    names and forward-confirmed reverse DNS, one round, DNS lookups only.
+    Extra hosts are left out (they're on other domains). What's found becomes
+    its own source, with how each host was found ("found_via")."""
+    base = sorted({h for r in results["sources"].values() for h in r["subdomains"]} - extra_set(results))
+    if not base:
+        return
+    info("Looking for more hosts: parent names, and reverse DNS of their addresses (DNS lookups only)...")
+    steps = ((expand.PARENT, expand.find_parents, "names between found hosts and the target"),
+             (expand.REVERSE, expand.find_reverse, "addresses"))
+    for name, step, what in steps:
+        try:
+            r = step(base, domain)
+        except Exception as e:  # one failed step must not stop the scan, like a failed source
+            results["errors"][name] = f"{type(e).__name__}: {e}"
+            warn(f"{name}: failed ({ui.safe(str(e))}); the scan goes on without it")
+            continue
+        found = sorted(r["found"])
+        line = f"{name}: {len(found)} new hostname{'s' if len(found) != 1 else ''} ({r['checked']} {what} checked"
+        if r.get("unconfirmed"):
+            line += f"; {r['unconfirmed']} under {domain} set aside, not resolving back to their address"
+        good(line + ")")
+        for note in r["notes"]:
+            warn(note)
+        if found:
+            results["sources"][name] = {"source": name, "subdomains": found, "found_via": r["found"],
+                                        "collected_at": now_utc()}
+
+
 def add_import(results: dict, sf: dict, path: str) -> None:
     """Put the SpiderFoot export's hosts, findings and context into results."""
     hosts = sorted(sf["hosts"])
@@ -311,7 +344,8 @@ DISPLAY_NAMES = {key: name for name, key in SOURCE_NAMES.items()}  # "certspotte
 # What history tracks, one list each: crt.sh's website and database hold the
 # same data, so they're one entry. Imports (hosts file, SpiderFoot, subfinder, BBOT)
 # aren't here: they're only there on runs that pass the file, so they'd make
-# hosts look new or gone.
+# hosts look new or gone. Same for parent names and reverse DNS (v1.31): they
+# only run with --enrich.
 HISTORY_SOURCES = {"crt.sh": ("crt.sh", "crt.sh database"), "certspotter": ("certspotter",),
                    "otx": ("otx",)}
 HISTORY_LABELS = {"crt.sh": "crt.sh", "certspotter": "Cert Spotter", "otx": "AlienVault OTX"}
@@ -1550,6 +1584,9 @@ def main() -> int:
         else:
             fail(f"No certificates found for {domain}. Check the spelling, or the domain may not use TLS.")
         return 1
+
+    if args.enrich and not args.no_expand:
+        run_expand(results, domain)
 
     all_subs = sorted({s for r in results["sources"].values() for s in r["subdomains"]})
     results["subdomains"] = all_subs
