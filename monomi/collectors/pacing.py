@@ -145,9 +145,11 @@ class Pacer:
         if cooling:
             return (f"{self.label} skipped: cooling down after it rate-limited an earlier "
                     f"request; next try in {wait:.0f}s (about {at})")
+        per = "day" if self.window == 86400 else f"{self.window / 60:.0f} min"
+        when = f"{wait / 3600:.1f}h" if wait >= 3600 else f"{wait:.0f}s"   # a daily limit waits hours
         return (f"{self.label} skipped to stay under its rate limit "
-                f"({self.limit} requests per {self.window / 60:.0f} min); next slot in "
-                f"{wait:.0f}s (about {at})")
+                f"({self.limit} requests per {per}); next slot in "
+                f"{when} (about {at})")
 
 
 # crt.sh's website starts failing above roughly 5 requests a minute
@@ -158,3 +160,9 @@ CERTSPOTTER = Pacer("certspotter", "Cert Spotter", limit=90, window=3600)
 # AlienVault OTX doesn't publish its keyless limit; one request per domain,
 # so 60 an hour covers a big sweep, and a 429 starts a cooldown on top.
 OTX = Pacer("otx", "AlienVault OTX", limit=60, window=3600)
+# v1.32 sources (issue #35). subdomain.center allows 5 keyless requests a
+# minute; HackerTarget 50 a day per IP, of which Monomi uses at most 45 so a
+# sweep never burns them all; AnubisDB 60 per 10 seconds.
+SUBDOMAIN_CENTER = Pacer("subdomain_center", "subdomain.center", limit=4, window=60)
+HACKERTARGET = Pacer("hackertarget", "HackerTarget", limit=45, window=86400)
+ANUBIS = Pacer("anubisdb", "AnubisDB", limit=30, window=10)

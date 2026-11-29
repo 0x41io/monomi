@@ -16,7 +16,7 @@ import sys
 from datetime import datetime
 
 from concurrent.futures import ThreadPoolExecutor, wait as wait_for
-from monomi.collectors import certspotter, crtsh, crtsh_db, otx, saved
+from monomi.collectors import anubis, certspotter, crtsh, crtsh_db, hackertarget, otx, saved, subcenter
 from monomi.common import VERSION, is_hostname, now_utc
 from monomi.importers import bbot, spiderfoot, subfinder
 from monomi import (activelog, content, doctor, emailauth, enrich, evidence, expand, exposed, fingerprint, gate,
@@ -347,7 +347,8 @@ CRTSH_BEHIND = "no certificates for this domain yet"
 
 # Job name in collect_ct() -> the "source" name its result is stored under
 SOURCE_NAMES = {"crt.sh": "crt.sh", "crt.sh database": "crt.sh database", "Cert Spotter": "certspotter",
-                "AlienVault OTX": "otx"}
+                "AlienVault OTX": "otx", "subdomain.center": "subdomain.center", "HackerTarget": "hackertarget",
+                "AnubisDB": "anubisdb"}
 DISPLAY_NAMES = {key: name for name, key in SOURCE_NAMES.items()}  # "certspotter" -> "Cert Spotter"
 # What history tracks, one list each: crt.sh's website and database hold the
 # same data, so they're one entry. Imports (hosts file, SpiderFoot, subfinder, BBOT)
@@ -355,34 +356,44 @@ DISPLAY_NAMES = {key: name for name, key in SOURCE_NAMES.items()}  # "certspotte
 # hosts look new or gone. Same for parent names and reverse DNS (v1.31): they
 # only run with --enrich.
 HISTORY_SOURCES = {"crt.sh": ("crt.sh", "crt.sh database"), "certspotter": ("certspotter",),
-                   "otx": ("otx",)}
-HISTORY_LABELS = {"crt.sh": "crt.sh", "certspotter": "Cert Spotter", "otx": "AlienVault OTX"}
+                   "otx": ("otx",), "subdomain.center": ("subdomain.center",),
+                   "hackertarget": ("hackertarget",), "anubisdb": ("anubisdb",)}
+HISTORY_LABELS = {"crt.sh": "crt.sh", "certspotter": "Cert Spotter", "otx": "AlienVault OTX",
+                  "subdomain.center": "subdomain.center", "hackertarget": "HackerTarget",
+                  "anubisdb": "AnubisDB"}
 
 
 def seen(r: dict) -> int:
     """How many raw records a source looked at: certificates for CT logs,
-    passive DNS records for OTX."""
-    return r.get("certificates_seen", r.get("records_seen", 0))
+    passive DNS records for OTX and HackerTarget, names for the subdomain
+    databases (v1.32)."""
+    return r.get("certificates_seen", r.get("records_seen", r.get("names_seen", 0)))
 
 
 def seen_line(name: str, r: dict) -> str:
-    """"Cert Spotter: 130 certificates -> 29 hostnames", or records for OTX."""
-    what = "certificates" if "certificates_seen" in r else "passive DNS records"
+    """"Cert Spotter: 130 certificates -> 29 hostnames", or records / names."""
+    what = ("certificates" if "certificates_seen" in r else
+            "passive DNS records" if "records_seen" in r else "names listed")
     return f"{name}: {seen(r)} {what} -> {r['subdomain_count']} hostnames"
 
 
 def collect_ct(results: dict, domain: str, crtsh_budget: float = crtsh.DEFAULT_BUDGET,
                crtsh_light: bool = False, total_budget: float | None = None) -> None:
     """Query every subdomain source at the same time and merge whatever succeeds:
-    the Certificate Transparency logs and AlienVault OTX's passive DNS."""
+    the Certificate Transparency logs, AlienVault OTX's passive DNS, and (v1.32)
+    the subdomain.center, HackerTarget and AnubisDB databases."""
     jobs = {
         "crt.sh": lambda: crtsh.collect(domain, budget=crtsh_budget, light=crtsh_light),
         "crt.sh database": lambda: crtsh_db.collect(domain, budget=min(crtsh_budget, crtsh_db.DEFAULT_BUDGET)),
         "Cert Spotter": lambda: certspotter.collect(domain),
         "AlienVault OTX": lambda: otx.collect(domain),
+        "subdomain.center": lambda: subcenter.collect(domain),
+        "HackerTarget": lambda: hackertarget.collect(domain),
+        "AnubisDB": lambda: anubis.collect(domain),
     }
-    info("Querying certificate transparency logs and passive DNS "
-         "(crt.sh, crt.sh database, Cert Spotter, AlienVault OTX, in parallel)...")
+    info("Querying certificate transparency logs, passive DNS and subdomain databases "
+         "(crt.sh, crt.sh database, Cert Spotter, AlienVault OTX, subdomain.center, HackerTarget, "
+         "AnubisDB, in parallel)...")
     pool = ThreadPoolExecutor(max_workers=len(jobs))
     futures = {name: pool.submit(job) for name, job in jobs.items()}
     # Wait for every source, but never longer than total_budget (None = no limit)

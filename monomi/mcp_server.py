@@ -405,9 +405,11 @@ def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str]
                     subfinder_file: str | None = None, bbot_file: str | None = None,
                     expand: bool = False) -> dict:
     """Find a domain's subdomains from public Certificate Transparency logs
-    (crt.sh and Cert Spotter) and AlienVault OTX passive DNS (hostnames seen
-    answering in DNS, including ones with no certificate). Passive: never
-    contacts the target itself.
+    (crt.sh and Cert Spotter), AlienVault OTX passive DNS (hostnames seen
+    answering in DNS, including ones with no certificate), and the
+    subdomain.center, HackerTarget and AnubisDB databases. Passive: never
+    contacts the target itself. A source marked "partial" gave an
+    incomplete list (subdomain.center's keyless answer is a random sample).
     Also returns wildcard cert names (*.example.com): a wildcard means there
     are likely more subdomains that CT logs can't list.
     Usually under a minute. If crt.sh is too slow, results come from
@@ -485,7 +487,8 @@ def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str]
             name: {
                 "found": r["subdomain_count"],
                 "certificates_seen": r.get("certificates_seen"),  # CT logs
-                "records_seen": r.get("records_seen"),            # OTX passive DNS
+                "records_seen": r.get("records_seen"),            # OTX / HackerTarget passive DNS
+                "names_seen": r.get("names_seen"),                # subdomain.center / AnubisDB (v1.32)
                 "collected_at": r["collected_at"],
                 "from_saved": r.get("from_saved", False),
                 "partial": r.get("partial"),  # why the list was cut short, or None

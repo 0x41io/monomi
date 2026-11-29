@@ -290,7 +290,7 @@ def test_the_deadline_stops_between_batches(monkeypatch):
 
 def test_reverse_dns_cut_by_the_deadline_is_left_out_not_unconfirmed(monkeypatch):
     # the PTR came back, but time ran out before the forward check: not counted either way
-    calls = iter([0, 0, 99])
+    calls = iter([0, 0, 0, 99])   # hosts' addresses, SPF, PTR, then the forward check is late
     monkeypatch.setattr(expand.time, "monotonic", lambda: next(calls, 99))
     monkeypatch.setattr(expand, "RESOLVE", dns({"www.example.test": ["93.184.216.34"],
                                                 "mail.example.test": ["93.184.216.34"]}))
@@ -321,3 +321,54 @@ def test_mcp_passes_a_deadline_under_the_app_limit(monkeypatch):
     mcp_server.find_subdomains(D, expand=True)
     assert len(seen) == 2 and seen[0] == seen[1]
     assert before + 50 < seen[0] <= expand.time.monotonic() + mcp_server.EXPAND_BY
+
+
+# ---------- SPF addresses feed reverse DNS (v1.32, issue #35) ----------
+
+def test_spf_addresses_are_single_ipv4s_only(monkeypatch):
+    monkeypatch.setattr(expand, "SPF_TXT", lambda name: [
+        "google-site-verification=abc",
+        "v=spf1 ip4:93.184.216.40 +ip4:93.184.216.41/32 ip4:93.184.216.0/24 ip6:2001:db8::1 "
+        "include:sendgrid.net ~ip4:93.184.216.40 ip4:junk -all"])
+    assert expand.spf_addresses(D) == ["93.184.216.40", "93.184.216.41"]
+
+
+def test_spf_with_two_records_is_left_alone(monkeypatch):
+    monkeypatch.setattr(expand, "SPF_TXT", lambda name: ["v=spf1 ip4:93.184.216.40 -all",
+                                                         "v=spf1 ip4:93.184.216.41 -all"])
+    assert expand.spf_addresses(D) == []
+
+
+def test_reverse_dns_of_an_spf_address_says_where_it_came_from(monkeypatch):
+    monkeypatch.setattr(expand, "RESOLVE", dns({"www.example.test": ["93.184.216.34"],
+                                                "mx1.example.test": ["93.184.216.40"]}))
+    monkeypatch.setattr(expand, "SPF_TXT", lambda name: ["v=spf1 ip4:93.184.216.40 ip4:10.0.0.9 -all"])
+    asked = []
+    monkeypatch.setattr(expand, "PTR", lambda ip: asked.append(ip) or {"93.184.216.40": "mx1.example.test"}.get(ip))
+    r = expand.find_reverse(["www.example.test"], D)
+    assert sorted(asked) == ["93.184.216.34", "93.184.216.40"]       # the private SPF address is never asked
+    assert r["found"] == {"mx1.example.test": "the reverse DNS name of 93.184.216.40 (listed in example.test's "
+                                              "SPF record), and it resolves back to 93.184.216.40"}
+
+
+def test_an_spf_address_also_used_by_a_host_is_named_by_the_host(monkeypatch):
+    monkeypatch.setattr(expand, "RESOLVE", dns({"www.example.test": ["93.184.216.34"],
+                                                "mail.example.test": ["93.184.216.34"]}))
+    monkeypatch.setattr(expand, "SPF_TXT", lambda name: ["v=spf1 ip4:93.184.216.34 -all"])
+    monkeypatch.setattr(expand, "PTR", lambda ip: "mail.example.test")
+    r = expand.find_reverse(["www.example.test"], D)
+    assert "(an address of www.example.test)" in r["found"]["mail.example.test"]
+    assert r["checked"] == 1                                         # one address, asked once
+
+
+def test_an_unreadable_spf_record_is_a_note_not_a_failure(monkeypatch):
+    from monomi.dnscheck import DNSLookupError
+
+    def broken(name):
+        raise DNSLookupError("no DNS server answered")
+    monkeypatch.setattr(expand, "SPF_TXT", broken)
+    monkeypatch.setattr(expand, "RESOLVE", dns({"www.example.test": ["93.184.216.34"]}))
+    monkeypatch.setattr(expand, "PTR", lambda ip: None)
+    r = expand.find_reverse(["www.example.test"], D)
+    assert r["checked"] == 1
+    assert r["notes"] == ["example.test's SPF record couldn't be read (DNSLookupError): its addresses were skipped"]

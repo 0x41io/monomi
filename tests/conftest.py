@@ -65,6 +65,18 @@ def no_otx_network(monkeypatch):
     monkeypatch.setattr(otx, "fetch_raw", off)
 
 
+@pytest.fixture(autouse=True)
+def no_database_network(monkeypatch):
+    """No test reaches subdomain.center, HackerTarget or AnubisDB (v1.32):
+    scans in tests see them as failed. test_sources.py keeps references to
+    the real fetch_raw functions for its own tests."""
+    from monomi.collectors import anubis, hackertarget, subcenter
+    for module in (anubis, hackertarget, subcenter):
+        def off(domain, timeout=None, label=module.LABEL):
+            raise RuntimeError(f"{label} is off in tests")
+        monkeypatch.setattr(module, "fetch_raw", off)
+
+
 def pytest_addoption(parser):
     parser.addoption("--update-golden", action="store_true",
                      help="rewrite tests/golden/expected/ from the current code")
@@ -88,6 +100,7 @@ def no_expand_dns(monkeypatch):
     from monomi import expand
     monkeypatch.setattr(expand, "RESOLVE", lambda hosts: {h: {"ips": [], "canonical": None} for h in hosts})
     monkeypatch.setattr(expand, "PTR", lambda ip: None)
+    monkeypatch.setattr(expand, "SPF_TXT", lambda name: [])
 
 
 @pytest.fixture(autouse=True)

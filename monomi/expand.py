@@ -10,7 +10,11 @@ they ask DNS, like --enrich already does, which is why they run with it.
   a.b.example.com does, even with nothing behind it (an "empty non-terminal"),
   so existing isn't enough.
 - Reverse DNS: the PTR record of each public address the found hosts resolve
-  to. Whoever controls an address sets its PTR, and can set it to anything,
+  to, and (v1.32) each single address listed in the domain's own SPF record
+  ("ip4:203.0.113.7": the servers allowed to send its mail, which can be its
+  own mail hosts that no certificate names). Never SPF ranges, never the
+  records its "include:" points to (those are mail providers' ranges).
+  Whoever controls an address sets its PTR, and can set it to anything,
   so a name counts only if it is under the target AND resolves back to that
   same address (forward-confirmed reverse DNS).
 
@@ -28,7 +32,7 @@ import ipaddress
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from monomi import enrich
+from monomi import emailauth, enrich
 from monomi.threatintel import reverse_dns
 
 PARENT = "parent name"
@@ -41,6 +45,7 @@ BATCH = 64           # names (or addresses) per batch, so a deadline can stop be
 # Swapped out in tests, so no test reaches real DNS (see conftest.py)
 RESOLVE = enrich.resolve   # [names] -> {name: {"ips": [...], "canonical": ...}}
 PTR = reverse_dns          # ip -> name or None
+SPF_TXT = emailauth.get_txt   # name -> its TXT records
 
 
 def _under(name: str, domain: str) -> bool:
@@ -105,6 +110,28 @@ def find_parents(hosts: list[str], domain: str, deadline: float | None = None) -
     return {"found": found, "checked": len(answers), "notes": notes}
 
 
+def spf_addresses(domain: str) -> list[str]:
+    """The single IPv4 addresses in the domain's SPF record ("ip4:a.b.c.d",
+    or "/32"): no ranges, no include: lookups. None when there isn't exactly
+    one SPF record (two is an error receivers reject anyway)."""
+    spf = emailauth.find_spf(SPF_TXT(domain))
+    if len(spf) != 1:
+        return []
+    found = []
+    for term in spf[0].split()[1:]:
+        term = term.lower().lstrip("+-~?")
+        if not term.startswith("ip4:"):
+            continue
+        value = term[4:].removesuffix("/32")
+        try:
+            ip = str(ipaddress.IPv4Address(value))
+        except ValueError:
+            continue   # a range (or junk): never expanded
+        if ip not in found:
+            found.append(ip)
+    return found
+
+
 def _ptr_all(ips: list[str], deadline: float | None) -> dict[str, str | None]:
     out = {}
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
@@ -126,15 +153,26 @@ def find_reverse(hosts: list[str], domain: str, deadline: float | None = None) -
     answers = _resolve(sorted(hosts), deadline)
     if len(answers) < len(hosts):
         notes.append(_cut(len(hosts) - len(answers), "found hosts' addresses"))
-    address_of = {}   # ip -> the first found host (sorted) that resolves to it
+    address_of = {}   # ip -> where it came from: "an address of <first found host>" or the SPF record
+
+    def public(ip):   # a private address's PTR is someone's internal naming, not a host we can check
+        try:
+            return ipaddress.ip_address(ip).is_global
+        except ValueError:
+            return False
     for host in sorted(hosts):
         for ip in answers.get(host, {}).get("ips") or []:
-            try:
-                public = ipaddress.ip_address(ip).is_global
-            except ValueError:
-                continue
-            if public:   # a private address's PTR is someone's internal naming, not a host we can check
-                address_of.setdefault(ip, host)
+            if public(ip):
+                address_of.setdefault(ip, f"an address of {host}")
+    if not _late(deadline):
+        try:
+            spf = spf_addresses(domain)
+        except Exception as e:   # one DNS question failing must not stop the step
+            spf = []
+            notes.append(f"{domain}'s SPF record couldn't be read ({type(e).__name__}): its addresses were skipped")
+        for ip in spf:
+            if public(ip):
+                address_of.setdefault(ip, f"listed in {domain}'s SPF record")
     ips = sorted(address_of)
     if len(ips) > MAX_PTR_IPS:
         notes.append(f"reverse DNS of {len(ips) - MAX_PTR_IPS} more addresses not looked up "
@@ -156,7 +194,7 @@ def find_reverse(hosts: list[str], domain: str, deadline: float | None = None) -
         if name not in forward:
             continue   # not confirmed either way: left out, and said in notes
         if ip in (forward[name].get("ips") or []):
-            found[name] = (f"the reverse DNS name of {ip} (an address of {address_of[ip]}), "
+            found[name] = (f"the reverse DNS name of {ip} ({address_of[ip]}), "
                            f"and it resolves back to {ip}")
         else:
             unconfirmed += 1
