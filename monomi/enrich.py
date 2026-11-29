@@ -115,6 +115,11 @@ KNOWN_PROVIDERS = [
     ("ZENDESK", "Zendesk"),
     ("CDCK", "Discourse (CDCK)"),  # Civilized Discourse Construction Kit: hosted Discourse forums
     ("ZOHO", "Zoho"),  # Zoho's own network: its hosted sites, help desks and mail (v1.23)
+    # v1.32, Whatnot: SPF reverse DNS found o1.ptr2022.<target> and others,
+    # plain A records straight onto SendGrid's sending servers, and
+    # securemail.<target> sits on Proofpoint's network: mail platforms' servers
+    ("SENDGRID", "SendGrid"),
+    ("PROOFPOINT", "Proofpoint"),
 ]
 
 

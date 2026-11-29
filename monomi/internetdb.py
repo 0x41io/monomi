@@ -41,7 +41,8 @@ SHARED_EDGE = {"Cloudflare", "Fastly", "Akamai", "Imperva", "AWS CloudFront", "V
 # a help desk, a forum). The site may be the target's, but the server isn't:
 # what it shows belongs to the vendor. Names as enrich.py's KNOWN_PROVIDERS gives them.
 THIRD_PARTY_HOSTING = {"GitHub", "Salesforce", "Shopify", "Squarespace", "WordPress.com",
-                       "Netlify", "HubSpot", "Zendesk", "Discourse (CDCK)", "Zoho"}
+                       "Netlify", "HubSpot", "Zendesk", "Discourse (CDCK)", "Zoho",
+                       "SendGrid", "Proofpoint"}   # mail platforms (v1.32)
 
 # A shared front door that forwards to servers behind it, but isn't a CDN
 SHARED_FRONT_DOOR = {"AWS Global Accelerator"}

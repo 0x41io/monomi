@@ -193,3 +193,26 @@ def test_a_failed_new_source_uses_its_saved_copy(monkeypatch, saved_dir):
     cli.collect_ct(results, D)        # every source fails
     assert results["sources"]["hackertarget"]["subdomains"] == ["old.example.test"]
     assert results["sources"]["hackertarget"]["from_saved"] is True
+
+
+# ---------- mail platforms are the vendor's servers (v1.32) ----------
+
+@pytest.mark.parametrize("as_name, nice", [("SENDGRID - SendGrid, Inc., US", "SendGrid"),
+                                           ("PROOFPOINT-ASN-US-EAST - Proofpoint, Inc., US", "Proofpoint")])
+def test_mail_platform_networks_are_named(as_name, nice):
+    from monomi import enrich
+    assert enrich.friendly_name(as_name) == nice
+
+
+def test_a_hosts_a_record_onto_sendgrid_is_not_the_targets_server():
+    # o1.ptr2022.<target> points straight at a SendGrid address (no CNAME): the
+    # vendor's sending server, so never a --ports / --fingerprint target or a side door
+    from monomi import gate, suggest
+    results = {"target": D, "subdomains": ["o1.ptr2022.example.test", "app.example.test"],
+               "enrichment": {"hosts": {
+                   "o1.ptr2022.example.test": {"ips": ["93.184.216.50"], "provider": "SendGrid"},
+                   "app.example.test": {"ips": ["93.184.216.34"], "provider": "AWS"}}}}
+    assert gate.not_own_ips(results)["93.184.216.50"] == "third-party hosting (SendGrid)"
+    assert suggest._own_ips(results) == {"93.184.216.34": ["app.example.test"]}
+    fingerprint = next(c for c in suggest.next_checks(results) if c["flag"] == "--fingerprint")
+    assert fingerprint["why"].startswith("1 host sits on the target's own servers")
