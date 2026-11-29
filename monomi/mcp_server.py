@@ -23,7 +23,7 @@ import threading
 import time
 from collections import Counter
 from datetime import datetime
-from monomi.cli import clean_domain, collect_ct
+from monomi.cli import clean_domain, collect_ct, run_expand
 from monomi import suggest
 from monomi.categorize import categorize_all
 from monomi.emailauth import check_email
@@ -402,7 +402,8 @@ def ping(name: str = "world") -> str:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
 def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str] | None = None,
-                    subfinder_file: str | None = None, bbot_file: str | None = None) -> dict:
+                    subfinder_file: str | None = None, bbot_file: str | None = None,
+                    expand: bool = False) -> dict:
     """Find a domain's subdomains from public Certificate Transparency logs
     (crt.sh and Cert Spotter) and AlienVault OTX passive DNS (hostnames seen
     answering in DNS, including ones with no certificate). Passive: never
@@ -431,7 +432,17 @@ def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str]
     "bbot/example.json": its in-scope hostnames (BBOT scope distance 0, under
     the domain) are added as the "bbot" source; other BBOT event types are
     counted in sources.bbot.not_used, never used. Monomi never runs BBOT itself.
+    expand (default false): also look for more of the domain's hosts from the
+    ones found, with DNS lookups (not passive like the rest of this tool, but
+    never a request to the target's web servers): parent names (b.example.com
+    from a.b.example.com, kept only if it resolves to an address) and reverse
+    DNS of the hosts' public addresses (kept only if the name is under the
+    domain and resolves back to the same address). One round, capped. They
+    come back as the "parent name" and "reverse DNS" sources, "expand" gives
+    each step's counts, and the full result's "found_via" says how each host
+    was found. Same as the CLI's --enrich, which does this unless --no-expand.
     """
+    started = time.monotonic()
     ran = check_already_ran(already_ran)
     domain = clean_domain(domain)
     imported = None
@@ -456,6 +467,10 @@ def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str]
         results["sources"]["subfinder"] = imported
     if bbot_source:
         results["sources"]["bbot"] = bbot_source
+    expanded = None
+    if expand:
+        with contextlib.redirect_stdout(sys.stderr):  # stdout carries MCP
+            expanded = run_expand(results, domain, deadline=started + EXPAND_BY)
     hostnames = sorted({h for r in results["sources"].values() for h in r["subdomains"]})
     wildcards = sorted({w for r in results["sources"].values() for w in r.get("wildcards", [])})
     categories = categorize_all(hostnames, domain)
@@ -481,6 +496,12 @@ def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str]
         },
         "errors": results["errors"],
     }
+    if expanded is not None:
+        full["expand"] = expanded
+        full["found_via"] = {h: way for r in results["sources"].values()
+                             for h, way in (r.get("found_via") or {}).items()}
+    elif hostnames:   # off: say it exists, so the hosts aren't missed (v1.31.1)
+        full["expand_hint"] = EXPAND_HINT
     summary = subdomains_summary(full)
     attach_next_checks("find_subdomains", full, summary, {"target": domain, "subdomains": hostnames}, ran)
     return finish("find_subdomains", full, summary, detail)
@@ -501,7 +522,14 @@ def subdomains_summary(full: dict) -> dict:
         "wildcards": full["wildcards"],
         "sources": full["sources"],
         "errors": full["errors"],
+        **{k: full[k] for k in ("expand", "expand_hint") if k in full},
     }
+
+
+EXPAND_BY = 55   # seconds into the call: expand stops there, under the app's 60-second tool limit
+EXPAND_HINT = ("Call again with expand=true to also find hosts through parent names and reverse DNS "
+               "of their addresses (DNS lookups only; on a real bug bounty program this found live "
+               "hosts certificate logs never listed).")
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))

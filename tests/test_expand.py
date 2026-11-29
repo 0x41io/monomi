@@ -165,7 +165,7 @@ def test_without_enrich_nothing_is_looked_up(monkeypatch, tmp_path, lab_dns):
 
 
 def test_a_failed_step_is_named_and_the_scan_goes_on(monkeypatch, tmp_path, capsys, lab_dns):
-    def broken(hosts, domain):
+    def broken(hosts, domain, deadline=None):
         raise OSError("resolver gone")
     monkeypatch.setattr(expand, "find_reverse", broken)
     saved = scan(monkeypatch, tmp_path, ["--enrich"])
@@ -202,3 +202,122 @@ def test_evidence_says_how_a_host_was_found():
     facts = [e["fact"] for e in evidence.build_evidence(results)]
     assert ("mail.example.test was found by reverse DNS (the reverse DNS name of 93.184.216.34 "
             "(an address of www.example.test), and it resolves back to 93.184.216.34)") in facts
+
+
+# ---------- over MCP: find_subdomains(expand=...) (v1.31.1) ----------
+
+def mcp_ct(monkeypatch, hosts=("a.b.example.test",)):
+    from monomi import mcp_server
+
+    def fake_collect(results, domain, **kwargs):
+        results["sources"] = {"certspotter": {"source": "certspotter", "subdomains": list(hosts),
+                                              "subdomain_count": len(hosts),
+                                              "collected_at": "2026-01-01T00:00:00Z"}}
+        results["errors"] = {}
+    monkeypatch.setattr(mcp_server, "collect_ct", fake_collect)
+    return mcp_server
+
+
+def test_mcp_expand_is_off_by_default_and_says_it_exists(monkeypatch, lab_dns):
+    resolve = dns({})
+    monkeypatch.setattr(expand, "RESOLVE", resolve)
+    mcp_server = mcp_ct(monkeypatch)
+    r = mcp_server.find_subdomains(D)
+    assert resolve.asked == []                       # passive: not one DNS lookup
+    assert r["hostname_count"] == 1 and "expand" not in r
+    assert "expand=true" in r["expand_hint"]
+
+
+def test_mcp_expand_adds_both_sources_counts_and_how(monkeypatch, lab_dns):
+    mcp_server = mcp_ct(monkeypatch)
+    r = mcp_server.find_subdomains(D, detail="full", expand=True)
+    assert r["hostnames"] == ["a.b.example.test", "b.example.test", "mail.example.test"]
+    assert r["sources"]["parent name"]["found"] == 1 and r["sources"]["reverse DNS"]["found"] == 1
+    assert r["expand"]["parent name"] == {"found": 1, "checked": 2, "unconfirmed": 0, "notes": []}
+    assert r["expand"]["reverse DNS"]["checked"] == 1
+    assert r["found_via"]["mail.example.test"].startswith("the reverse DNS name of 93.184.216.34")
+    assert "expand_hint" not in r
+
+
+def test_mcp_expand_summary_keeps_the_counts_not_found_via(monkeypatch, lab_dns):
+    mcp_server = mcp_ct(monkeypatch)
+    r = mcp_server.find_subdomains(D, expand=True)
+    assert r["detail"] == "summary" and r["hostname_count"] == 3
+    assert r["expand"]["parent name"]["found"] == 1
+    assert "found_via" not in r     # it's in the full_results_file
+
+
+def test_mcp_expand_never_prints_to_stdout(monkeypatch, capsys, lab_dns):
+    # stdout carries the MCP protocol: the CLI's progress lines must go to stderr
+    mcp_server = mcp_ct(monkeypatch)
+    mcp_server.find_subdomains(D, expand=True)
+    out = capsys.readouterr()
+    assert out.out == "" and "parent name: 1 new hostname" in out.err
+
+
+def test_mcp_expand_step_failure_is_reported(monkeypatch, lab_dns):
+    def broken(hosts, domain, deadline=None):
+        raise OSError("resolver gone")
+    monkeypatch.setattr(expand, "find_reverse", broken)
+    mcp_server = mcp_ct(monkeypatch)
+    r = mcp_server.find_subdomains(D, expand=True)
+    assert r["expand"]["reverse DNS"] == {"error": "OSError: resolver gone"}
+    assert r["errors"]["reverse DNS"] == "OSError: resolver gone"
+    assert r["expand"]["parent name"]["found"] == 1
+
+
+# ---------- the deadline (MCP's 60-second limit, v1.31.1) ----------
+
+def test_a_passed_deadline_looks_nothing_up_and_says_so(monkeypatch):
+    resolve = dns({"b.example.test": ["203.0.113.5"]})
+    monkeypatch.setattr(expand, "RESOLVE", resolve)
+    r = expand.find_parents(["a.b.example.test", "example.test"], D, deadline=0)
+    assert resolve.asked == [] and r["found"] == {} and r["checked"] == 0
+    assert r["notes"] == ["1 parent names not looked up: MCP time limit (the CLI looks up all)"]
+
+
+def test_the_deadline_stops_between_batches(monkeypatch):
+    monkeypatch.setattr(expand, "BATCH", 2)
+    clock = iter([0, 0, 99, 99])           # two batch checks pass, then time is up
+    monkeypatch.setattr(expand.time, "monotonic", lambda: next(clock))
+    resolve = dns({})
+    monkeypatch.setattr(expand, "RESOLVE", resolve)
+    hosts = [f"x.p{i}.example.test" for i in range(5)] + ["example.test"]
+    r = expand.find_parents(hosts, D, deadline=10)
+    assert [len(b) for b in resolve.asked] == [2, 2] and r["checked"] == 4
+    assert r["notes"] == ["1 parent names not looked up: MCP time limit (the CLI looks up all)"]
+
+
+def test_reverse_dns_cut_by_the_deadline_is_left_out_not_unconfirmed(monkeypatch):
+    # the PTR came back, but time ran out before the forward check: not counted either way
+    calls = iter([0, 0, 99])
+    monkeypatch.setattr(expand.time, "monotonic", lambda: next(calls, 99))
+    monkeypatch.setattr(expand, "RESOLVE", dns({"www.example.test": ["93.184.216.34"],
+                                                "mail.example.test": ["93.184.216.34"]}))
+    monkeypatch.setattr(expand, "PTR", lambda ip: "mail.example.test")
+    r = expand.find_reverse(["www.example.test"], D, deadline=10)
+    assert r["found"] == {} and r["unconfirmed"] == 0
+    assert r["notes"] == ["1 reverse DNS names (to confirm) not looked up: MCP time limit (the CLI looks up all)"]
+
+
+def test_the_cli_passes_no_deadline(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(expand, "find_parents", lambda h, d, deadline=None: seen.append(deadline) or
+                        {"found": {}, "checked": 0, "notes": []})
+    monkeypatch.setattr(expand, "find_reverse", lambda h, d, deadline=None: seen.append(deadline) or
+                        {"found": {}, "checked": 0, "unconfirmed": 0, "notes": []})
+    scan(monkeypatch, tmp_path, ["--enrich"])
+    assert seen == [None, None]
+
+
+def test_mcp_passes_a_deadline_under_the_app_limit(monkeypatch):
+    seen = []
+    monkeypatch.setattr(expand, "find_parents", lambda h, d, deadline=None: seen.append(deadline) or
+                        {"found": {}, "checked": 0, "notes": []})
+    monkeypatch.setattr(expand, "find_reverse", lambda h, d, deadline=None: seen.append(deadline) or
+                        {"found": {}, "checked": 0, "unconfirmed": 0, "notes": []})
+    mcp_server = mcp_ct(monkeypatch)
+    before = expand.time.monotonic()
+    mcp_server.find_subdomains(D, expand=True)
+    assert len(seen) == 2 and seen[0] == seen[1]
+    assert before + 50 < seen[0] <= expand.time.monotonic() + mcp_server.EXPAND_BY

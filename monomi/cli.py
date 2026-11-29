@@ -283,25 +283,32 @@ def add_bbot(results: dict, path: str, domain: str) -> bool:
     return True
 
 
-def run_expand(results: dict, domain: str) -> None:
+def run_expand(results: dict, domain: str, deadline: float | None = None) -> dict:
     """--enrich (v1.31): look for more of the target's hosts through parent
     names and forward-confirmed reverse DNS, one round, DNS lookups only.
     Extra hosts are left out (they're on other domains). What's found becomes
-    its own source, with how each host was found ("found_via")."""
+    its own source, with how each host was found ("found_via").
+    Returns {step: {"found", "checked", "unconfirmed", "notes"} or {"error"}}
+    (v1.31.1, for MCP find_subdomains; the CLI prints instead). deadline
+    (time.monotonic()): MCP's time limit; the CLI passes none."""
     base = sorted({h for r in results["sources"].values() for h in r["subdomains"]} - extra_set(results))
+    report = {}
     if not base:
-        return
+        return report
     info("Looking for more hosts: parent names, and reverse DNS of their addresses (DNS lookups only)...")
     steps = ((expand.PARENT, expand.find_parents, "names between found hosts and the target"),
              (expand.REVERSE, expand.find_reverse, "addresses"))
     for name, step, what in steps:
         try:
-            r = step(base, domain)
+            r = step(base, domain, deadline=deadline)
         except Exception as e:  # one failed step must not stop the scan, like a failed source
             results["errors"][name] = f"{type(e).__name__}: {e}"
+            report[name] = {"error": results["errors"][name]}
             warn(f"{name}: failed ({ui.safe(str(e))}); the scan goes on without it")
             continue
         found = sorted(r["found"])
+        report[name] = {"found": len(found), "checked": r["checked"],
+                        "unconfirmed": r.get("unconfirmed", 0), "notes": r["notes"]}
         line = f"{name}: {len(found)} new hostname{'s' if len(found) != 1 else ''} ({r['checked']} {what} checked"
         if r.get("unconfirmed"):
             line += f"; {r['unconfirmed']} under {domain} set aside, not resolving back to their address"
@@ -309,8 +316,9 @@ def run_expand(results: dict, domain: str) -> None:
         for note in r["notes"]:
             warn(note)
         if found:
-            results["sources"][name] = {"source": name, "subdomains": found, "found_via": r["found"],
-                                        "collected_at": now_utc()}
+            results["sources"][name] = {"source": name, "subdomains": found, "subdomain_count": len(found),
+                                        "found_via": r["found"], "collected_at": now_utc()}
+    return report
 
 
 def add_import(results: dict, sf: dict, path: str) -> None:
