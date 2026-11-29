@@ -51,13 +51,15 @@ def test_subcenter_keyless_sample_is_partial(monkeypatch, real):
     r = subcenter.collect(D)
     assert r["subdomains"] == ["a.example.test", "b.example.test"] and r["names_seen"] == 3
     assert r["partial"] == "returned a random sample of 3 names (the keyless limit)"
+    assert r["sampled"] is True
     assert calls[0]["params"] == {"domain": D} and "X-API-Key" not in calls[0]["headers"]
 
 
 def test_subcenter_short_keyless_list_is_complete(monkeypatch, real):
     monkeypatch.delenv(subcenter.KEY_VAR, raising=False)
     web(monkeypatch, Resp(body=["a.example.test"]))
-    assert subcenter.collect(D)["partial"] is None
+    r = subcenter.collect(D)
+    assert r["partial"] is None and r["sampled"] is False
 
 
 def test_subcenter_with_a_key_reads_every_page(monkeypatch, real):
@@ -67,6 +69,7 @@ def test_subcenter_with_a_key_reads_every_page(monkeypatch, real):
                 Resp(body=["b.example.test"], headers={"X-Truncated": "false"}))
     r = subcenter.collect(D)
     assert r["subdomains"] == ["a.example.test", "b.example.test"] and r["partial"] is None and r["keyed"]
+    assert r["sampled"] is False                 # a key gets the whole list
     assert calls[0]["headers"]["X-API-Key"] == "k" and calls[1]["params"]["offset"] == 1
 
 

@@ -492,6 +492,7 @@ def find_subdomains(domain: str, detail: str = "summary", already_ran: list[str]
                 "collected_at": r["collected_at"],
                 "from_saved": r.get("from_saved", False),
                 "partial": r.get("partial"),  # why the list was cut short, or None
+                "sampled": r.get("sampled", False),  # a by-design sample (v1.32.2), not a failure
                 **({"file": r["file"], "skipped": r["skipped"]} if "file" in r else {}),
                 **({"not_used": r["not_used"]} if "not_used" in r else {}),  # BBOT (v1.29)
             }

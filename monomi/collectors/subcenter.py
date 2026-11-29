@@ -7,7 +7,10 @@ to their API, never to the target: still 100% passive.
 Without a key it answers with a random sample of up to 500 names, and says so
 in its X-Truncated header. A sample changes from run to run, so a truncated
 answer is marked "partial": history keeps last scan's hosts instead of marking
-them gone, and it never replaces a complete saved copy. A key (their paid
+them gone, and it never replaces a complete saved copy. It's also marked
+"sampled" (v1.32.2): incomplete by design, every time, not because something
+went wrong, so a tool that warns about cut-short sources (0x41's coverage)
+can say so without crying wolf on every big domain. A key (their paid
 plans) in SUBDOMAIN_CENTER_API_KEY gets the whole list, page by page.
 From a real bug bounty run where it found 12 live hosts no other source had
 (issue #35).
@@ -72,29 +75,29 @@ def _get(domain: str, offset: int | None, timeout: int):
     return [n for n in body if isinstance(n, str)], resp.headers
 
 
-def fetch_raw(domain: str, timeout: int = TIMEOUT) -> tuple[list[str], str | None]:
-    """(names, why the list is incomplete or None)."""
+def fetch_raw(domain: str, timeout: int = TIMEOUT) -> tuple[list[str], str | None, bool]:
+    """(names, why the list is incomplete or None, whether it's the keyless sample)."""
     names, headers = _get(domain, None, timeout)
     if not api_key():
         if _truthy(headers.get("X-Truncated")) or len(names) >= SAMPLE:
-            return names, f"returned a random sample of {len(names)} names (the keyless limit)"
-        return names, None
+            return names, f"returned a random sample of {len(names)} names (the keyless limit)", True
+        return names, None, False
     pages = 1
     while _truthy(headers.get("X-Truncated")) and headers.get("X-Next-Offset"):
         if pages >= MAX_PAGES:
-            return names, f"stopped after {MAX_PAGES} pages of {PAGE} names"
+            return names, f"stopped after {MAX_PAGES} pages of {PAGE} names", False
         try:
             offset = int(headers["X-Next-Offset"])
         except ValueError:
-            return names, "gave a next page Monomi couldn't read"
+            return names, "gave a next page Monomi couldn't read", False
         more, headers = _get(domain, offset, timeout)
         names += more
         pages += 1
-    return names, None
+    return names, None, False
 
 
 def collect(domain: str) -> dict:
-    names, partial = fetch_raw(domain)
+    names, partial, sampled = fetch_raw(domain)
     subdomains = subdomains_in(names, domain)
     return {
         "source": "subdomain.center",
@@ -105,4 +108,5 @@ def collect(domain: str) -> dict:
         "subdomains": subdomains,
         "keyed": api_key() is not None,
         "partial": partial,
+        "sampled": sampled,   # incomplete by design (keyless), not something going wrong
     }
