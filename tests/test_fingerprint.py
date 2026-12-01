@@ -208,7 +208,7 @@ def test_research_headers_go_on_the_request(monkeypatch):
     monkeypatch.setattr(fingerprint.requests, "get", get)
     r = research.Research({"X-Intigriti": "x41ok"}, "abc", "f")
     fingerprint.fetch_headers("dev", scope=UNSCOPED_CLI, research=r)
-    assert seen["X-Intigriti"] == "x41ok" and seen["User-Agent"].startswith("0x41-monomi/")
+    assert seen["X-Intigriti"] == "x41ok" and seen["User-Agent"].startswith("oslo33-monomi/")
 
 
 def test_without_research_only_the_user_agent_is_sent(monkeypatch):

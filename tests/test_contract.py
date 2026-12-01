@@ -1,6 +1,6 @@
 """The contract with Akashi: what Akashi v0.1 reads from Monomi.
 
-Akashi (0x41io/akashi) proves Monomi's leads. It reads a saved scan
+Akashi (OSLO-33/akashi) proves Monomi's leads. It reads a saved scan
 (`--json`, run through build_evidence() and build_paths()) and imports a few
 of Monomi's functions. Everything here is what it relies on. If a change
 renames, moves or drops one of these, this test fails before Akashi breaks.
@@ -111,7 +111,7 @@ def test_paths_and_leads_keep_their_shape(name):
 
 
 def test_cut_leads_are_counted_and_named():
-    # v1.23: 0x41 reads both to say which hosts' leads were left out
+    # v1.23: s33k (then named 0x41) reads both to say which hosts' leads were left out
     from test_paths import many_server_results, run as run_scan
     built, _ = run_scan(many_server_results())
     assert isinstance(built["more_leads"], int) and built["more_leads"] > 0

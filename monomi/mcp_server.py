@@ -1564,7 +1564,7 @@ def main(argv=None) -> None:
         print(f"monomi MCP server: ignoring {', '.join(old)} (not used since v1.20: the scope and "
               "research files come with each approval). Run `python monomi.py mcp setup` to "
               "remove them from the config.", file=sys.stderr)
-    # API keys from the suite's key file (~/.config/0x41/keys.env): the Claude
+    # API keys from the suite's key file (~/.config/oslo33/keys.env): the Claude
     # app doesn't read ~/.bashrc. Names only, never values, and on stderr.
     from monomi import keys
     for line in keys.load():

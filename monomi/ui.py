@@ -64,13 +64,13 @@ LOGO_WIDTH = max(len(row) for row in LOGO)
 
 
 def banner() -> str:
-    """The big white "monomi" with "by Øx41 · version" under its right edge.
+    """The big white "monomi" with "by Øx33 · version" under its right edge.
 
     Terminals narrower than the logo get a one-line version instead,
     so the big one never wraps into a mess.
     """
-    tag_text = f"by Øx41 · v{VERSION}"
-    tag = paint("by ", GREY) + paint("Øx41", BOLD, WHITE) + paint(f" · v{VERSION}", GREY)
+    tag_text = f"by Øx33 · v{VERSION}"
+    tag = paint("by ", GREY) + paint("Øx33", BOLD, WHITE) + paint(f" · v{VERSION}", GREY)
 
     cols = shutil.get_terminal_size((110, 24)).columns
     if cols <= LOGO_WIDTH:
@@ -269,7 +269,7 @@ _PRIORITY_STYLE = {"high": "bold #ffffff on #c8102e", "medium": "bold #0c0c0c on
 def render_report(markdown: str) -> None:
     """Pretty-print the AI's Markdown report in the terminal.
 
-    Uses the 'rich' library when it's installed (headings in 0x41 red, real
+    Uses the 'rich' library when it's installed (bold headings, real
     tables, bold text, High/Medium/Low as colored badges). Falls back to the
     raw Markdown when rich is missing or color is off.
     """

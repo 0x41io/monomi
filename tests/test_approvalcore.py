@@ -1,6 +1,6 @@
 """
 The approvals core (monomi/approvalcore.py), tested on its own, the way
-another 0x41 tool uses it: its own folder, its own tool name and command,
+another OSLO33 tool uses it: its own folder, its own tool name and command,
 its own last check. Monomi's own flow is tested in test_approvals.py.
 """
 
@@ -17,7 +17,7 @@ T0 = datetime(2026, 11, 21, 17, 0, tzinfo=timezone.utc)
 
 @pytest.fixture
 def store(tmp_path):
-    return core.Store(str(tmp_path / "approvals"), "0x41", lambda rid: f"`0x41 approve {rid} --scope FILE`")
+    return core.Store(str(tmp_path / "approvals"), "s33k", lambda rid: f"`s33k approve {rid} --scope FILE`")
 
 
 def record(store, rid):
@@ -81,7 +81,7 @@ def test_ctrl_c_and_ctrl_d_are_a_no(err):
 def test_decline_then_claim_refuses(store):
     rec = store.create({}, T0)
     store.decline(rec, T0)
-    with pytest.raises(core.ApprovalError, match="declined: the person running 0x41"):
+    with pytest.raises(core.ApprovalError, match="declined: the person running s33k"):
         store.claim(rec["rid"], T0)
 
 
@@ -89,7 +89,7 @@ def test_decline_then_claim_refuses(store):
 
 def test_claim_names_the_tool_and_its_own_command(store):
     rid = store.create({}, T0)["rid"]
-    with pytest.raises(core.ApprovalError, match=f"running 0x41 has to approve it first with `0x41 approve {rid}"):
+    with pytest.raises(core.ApprovalError, match=f"running s33k has to approve it first with `s33k approve {rid}"):
         store.claim(rid, T0)
 
 
@@ -179,9 +179,9 @@ def test_times_are_stored_in_utc_and_shown_in_local_time():
     assert core.local_hm(stamp) == T0.astimezone().strftime("%H:%M")
 
 
-# --- contract: what 0x41 imports -----------------------------------------------------
-# 0x41's approvals.py is built on these. Changing one of them means changing
-# 0x41 in the same release, so the test names them all.
+# --- contract: what s33k imports -----------------------------------------------------
+# s33k's approvals.py is built on these. Changing one of them means changing
+# s33k in the same release, so the test names them all.
 
 API = {
     "now_utc": "() -> datetime.datetime",
@@ -206,14 +206,14 @@ API = {
 
 
 @pytest.mark.parametrize("name", sorted(API))
-def test_the_names_0x41_imports_keep_their_signature(name):
+def test_the_names_s33k_imports_keep_their_signature(name):
     obj = core
     for part in name.split("."):
         obj = getattr(obj, part)
     assert str(inspect.signature(obj)) == API[name]
 
 
-def test_constants_0x41_relies_on():
+def test_constants_s33k_relies_on():
     assert core.REQUEST_TTL == timedelta(hours=1) and core.APPROVAL_TTL == timedelta(minutes=15)
     assert issubclass(core.ApprovalError, ValueError)
     assert core.RID.fullmatch("k7m2-x9pq")

@@ -87,7 +87,7 @@ def check_pinned(path: str | None, sha256: str | None, fix: str | None = None) -
     file edited after approval refuses: a program that requires the
     header must never get requests without it, or with something else in it.
     fix is the command that makes a new approval, for the messages (default:
-    Monomi's; 0x41 passes its own)."""
+    Monomi's; s33k passes its own)."""
     if not path:
         return None, None
     fix = "a new approval with it: " + (fix or f"`python monomi.py approve ID --scope FILE --research {path}`")

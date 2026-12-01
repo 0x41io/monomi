@@ -1,5 +1,5 @@
 """
-0x41 / monomi - passive domain reconnaissance with AI synthesis.
+OSLO33 / monomi - passive domain reconnaissance with AI synthesis.
 
 This folder is the monomi package. Other tools (like Akashi) import it:
 

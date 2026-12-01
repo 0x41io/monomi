@@ -1,12 +1,12 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/0x41io/monomi/main/assets/monomi-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/0x41io/monomi/main/assets/monomi-light.png">
-    <img src="https://raw.githubusercontent.com/0x41io/monomi/main/assets/monomi-banner.png" alt="mønømi by 0x41" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-light.png">
+    <img src="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-banner.png" alt="mønømi by OSLO33" width="420">
   </picture>
 </p>
 
-**mønømi: passive attack surface recon and IP threat-intel, with AI-written analysis and an MCP server, by 0x41.**
+**mønømi: passive attack surface recon and IP threat-intel, with AI-written analysis and an MCP server, by OSLO33.**
 
 Most recon tools hand you a raw list of hostnames. Monomi collects a domain's public footprint and then has Claude explain it in plain English: how the infrastructure is organized, what deserves a closer look, how an attacker would most likely get in, and who should fix what first.
 
@@ -34,7 +34,7 @@ Most recon tools hand you a raw list of hostnames. Monomi collects a domain's pu
 - **Merged, de-duplicated results**
 - **Hosting enrichment (`--enrich`):** resolves each host to its IP and looks up the network owner (ASN), provider, and country via Team Cymru's free IP-to-ASN service. Shows a host table, a hosting breakdown chart, and flags hosts that point to private/internal IPs in public DNS. Hosts with no IPv4 address get a second DNS look that says why: **no_such_host** (the name doesn't exist, double-checked with two DNS-over-HTTPS servers, Cloudflare and Google), **dangling_cname** (a CNAME pointing to a deleted name), **ipv6_only**, **no_address** (the name exists but has no address, often a retired host), **conflicting** (system DNS and DNS-over-HTTPS disagree, so it's unknown), **servfail** (the DNS servers tried but couldn't get an answer, even after a retry: often a broken zone or a rate limit) or **lookup_failed**. Every check uses the same DNS helper and the same status words. **Wildcards (v1.18):** a zone with a wildcard record (`*.example.com`) answers for any name, so junk names from passive DNS look live. Monomi asks DNS about 3 made-up names in each zone a host sits in; where they resolve, hosts whose answer matches the wildcard (the same CNAME end, or IPs from its pool) are set aside: one line per wildcard with a few example names, the full list in `--json` (`wildcard_only`), and left out of every count, check and attack path, since DNS can't tell them apart from names nobody set up. A CDN wildcard answers in every subzone, so zones with the same answer print as one block (biggest zones first), and set-aside names that a certificate names exactly (crt.sh, Cert Spotter) are listed on their own line as likely real (`with_certificate` in `--json`). A resolver that answers for names that don't exist (some ISPs and VPNs) is caught first, and then the check is skipped with a note
 - **Open ports and CVEs (`--ports`):** looks up each IP in [Shodan InternetDB](https://internetdb.shodan.io/) (free, no key, passive: Shodan's existing data, no traffic to the target). Flags risky internet-facing services (RDP, SMB, databases, Docker API), counts known CVEs, and separates shared CDN edge IPs (Cloudflare, Fastly, Akamai, Imperva, Vercel, and AWS CloudFront, detected from [Amazon's published IP ranges](https://ip-ranges.amazonaws.com/ip-ranges.json)) so their ports aren't blamed on the target. Edge IPs are also caught from Shodan's service fingerprints (CPEs), which finds Cloudflare and Okta on IP ranges they don't own, and each one says why it was flagged (`edge_reason`). A hostname whose CNAME points to an edge service (CloudFront, Okta, Fastly, Akamai, Cloudflare, Imperva, Azure Front Door, Vercel) also marks its IPs as edge. Only IPs that matter get a row
-- **Hand-off to [kaidøku](https://github.com/0x41io/kaidoku) (`--cves FILE`):** saves every CVE found, ready for `python kaidoku.py --file FILE`
+- **Hand-off to [kaidøku](https://github.com/OSLO-33/kaidoku) (`--cves FILE`):** saves every CVE found, ready for `python kaidoku.py --file FILE`
 - **Web tech + security headers (`--fingerprint`, active):** one homepage request per live host reads headers like Server and X-Powered-By to spot web servers, frameworks and exposed versions, and checks the same response for missing or weak security headers (HSTS, CSP, X-Frame-Options / frame-ancestors, X-Content-Type-Options, Referrer-Policy). Hosts that redirect aren't judged, and the header check makes no extra requests. If HTTPS fails with a TLS error or is refused (not on a timeout), it retries once over plain HTTP and flags the broken HTTPS
 - **Exposed API specs and source maps (`--exposed-files`, active):** for each live host, checks a short list of well-known paths for a public OpenAPI/Swagger spec, and reads the homepage's own scripts for JavaScript source maps (`.map`). GET requests only — never POSTs, never follows a spec to call the API. A file counts only when it really parses as what it claims to be, so a site that returns a page for every path isn't mistaken for a spec. Reports a spec's endpoint count, any internal server names it lists and whether it declares auth; for a source map, how many source files it names and whether the original code is embedded (`sourcesContent`) — the code itself is never saved or shown. At most 14 requests per host
 - **Live pages (`--probe`, active):** loads each live host's homepage the way a browser does and follows its redirects (up to 5), so you see where it really lands (to `www`, a login page, another site) and the page's title. A redirect is where the target picks the next address, so each one is checked before anything is sent: http(s) on port 80 or 443 only, a URL that names one clear host, in your scope, and never a private or local address (an IP like `127.0.0.1` or `169.254.169.254`, or a name that resolves to one). A refused redirect is reported with its reason, never followed. At most 12 requests and 60 seconds per host, enforced in code. The record says what the server claims the body is (`content_type`) and what it really looked like (`body_kind`: json, html, empty, other), so "no title" always comes with its reason. Only HTML-labeled pages are read, at most 64 KB. The first module of the app-mapper
@@ -71,14 +71,14 @@ Monomi is being field-tested by bug bounty hunters who already run recon through
    ```
    Or over MCP: run `python monomi.py mcp setup`, restart your client, and give your agent the [Monomi skill](skills/monomi/SKILL.md).
 3. **Leave the active checks off on a first run.** If you try them later, approve a scope file first and check what it refuses (see [Scope file](#mcp-server-mode)).
-4. **Tell us what broke** with a [field test issue](https://github.com/0x41io/monomi/issues/new?template=field-test.md). The version is in the banner (`by Øx41 · v...`). Leave out secrets, tokens and anything outside the program's scope, and redact target names if the program doesn't allow disclosure.
+4. **Tell us what broke** with a [field test issue](https://github.com/OSLO-33/monomi/issues/new?template=field-test.md). The version is in the banner (`by Øx33 · v...`). Leave out secrets, tokens and anything outside the program's scope, and redact target names if the program doesn't allow disclosure.
 
 ## Installation
 
 Requires Python 3.14+.
 
 ```bash
-git clone https://github.com/0x41io/monomi.git
+git clone https://github.com/OSLO-33/monomi.git
 cd monomi
 python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -93,7 +93,7 @@ Monomi runs on Windows without WSL. In PowerShell:
 
 ```powershell
 python --version                # must be 3.14 or newer
-git clone https://github.com/0x41io/monomi.git
+git clone https://github.com/OSLO-33/monomi.git
 cd monomi
 python -m venv venv
 venv\Scripts\Activate.ps1
@@ -121,13 +121,13 @@ Scans, reports and the AWS range cache go in `scans/`, `reports/` and `cache/`:
 
 ### Using Monomi from other tools
 
-Monomi is one package, `monomi`, so other tools (like 0x41's Akashi) can import it:
+Monomi is one package, `monomi`, so other tools (like OSLO33's Akashi) can import it:
 
 ```python
 from monomi import emailauth, evidence, takeover
 ```
 
-Install a released version straight from GitHub: `pip install "monomi @ git+https://github.com/0x41io/monomi@v1.21.0"`. It isn't on PyPI yet. The scan fields and functions other tools rely on are locked by `tests/test_contract.py`, and the approvals core the rest of the 0x41 suite builds on by `tests/test_approvalcore.py`.
+Install a released version straight from GitHub: `pip install "monomi @ git+https://github.com/OSLO-33/monomi@v1.33.0"`. It isn't on PyPI yet. The scan fields and functions other tools rely on are locked by `tests/test_contract.py`, and the approvals core the rest of the OSLO33 suite builds on by `tests/test_approvalcore.py`.
 
 **Reading a saved scan (`--json`, since v1.15.0).** The file starts with `"monomi_version"`. Compare it as numbers with `monomi.common.scan_version(results)` (as text, `"1.15.0"` sorts before `"1.9.0"`); it's `None` for scans saved before v1.15.0, which don't have the fields below. In `"paths"`, every item in `paths`, `leads` and `set_aside` has:
 
@@ -460,7 +460,7 @@ It shows the change and asks before writing (`--yes` skips the question). Only t
 
 Then fully quit the Claude app, not just its window (Windows: right-click its tray icon > Quit; macOS: Cmd+Q), open it again, and ask Claude to run Monomi's `ping` tool. `python monomi.py doctor` also checks the entry. Run setup again after moving the Monomi folder or rebuilding the venv.
 
-**API keys over MCP (v1.20).** The Claude app doesn't read `~/.bashrc`, so the server loads `OTX_API_KEY` from the 0x41 suite's key file, `~/.config/0x41/keys.env` (the same file `0x41 mcp` uses). `python monomi.py mcp keys` writes it from your terminal's keys without showing them; it must be readable only by you (permissions 600), values are never printed, and other tools' keys in it are kept. `doctor` checks it.
+**API keys over MCP (v1.20).** The Claude app doesn't read `~/.bashrc`, so the server loads `OTX_API_KEY` from the OSLO33 suite's key file, `~/.config/oslo33/keys.env` (the same file `s33k mcp` uses; before v1.33.0 it was `~/.config/0x41/`, and `doctor` gives the move command if the old one is still there). `python monomi.py mcp keys` writes it from your terminal's keys without showing them; it must be readable only by you (permissions 600), values are never printed, and other tools' keys in it are kept. `doctor` checks it.
 
 **Upgrading from v1.19.** `--allow-active`, `--scope` and `--research` are gone from `mcp setup` and the server config. The server ignores them (with a note), and `python monomi.py mcp setup` removes them from every config copy; `doctor` names any that are left.
 
@@ -519,9 +519,9 @@ monomi/                     # the repo
 │   ├── content.py          # content discovery: checked files + leads (--content, active)
 │   ├── categorize.py       # rule-based hostname categories
 │   ├── mcp_server.py       # MCP server mode (7 passive tools, 4 active that need approval, active_run, active_status)
-│   ├── approvalcore.py     # approvals core shared by the 0x41 suite (records, typed yes, single-use claim)
+│   ├── approvalcore.py     # approvals core shared by the OSLO33 suite (records, typed yes, single-use claim)
 │   ├── approvals.py        # terminal approvals for active MCP checks (monomi.py approve)
-│   ├── keys.py             # API keys for the MCP server from ~/.config/0x41/keys.env (monomi.py mcp keys)
+│   ├── keys.py             # API keys for the MCP server from ~/.config/oslo33/keys.env (monomi.py mcp keys)
 │   ├── mcp_setup.py        # adds Monomi to an MCP client's config: Claude, Codex, OpenCode, Hermes (monomi.py mcp setup)
 │   ├── scope.py            # scope file for active checks: parse, match, hash pinning
 │   ├── activelog.py        # scans/active.log: every active request and refusal
@@ -607,7 +607,7 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 - [x] Passive subdomain discovery (crt.sh + Cert Spotter)
 - [x] Change detection between scans
 - [x] DNS + hosting provider enrichment
-- [x] Open ports and known CVEs via Shodan InternetDB, with hand-off to [kaidøku](https://github.com/0x41io/kaidoku)
+- [x] Open ports and known CVEs via Shodan InternetDB, with hand-off to [kaidøku](https://github.com/OSLO-33/kaidoku)
 - [x] SpiderFoot import (`--import`): run monomi's AI analysis on SpiderFoot exports
 - [x] Evidence-backed findings: numbered evidence, Observed / Inference / Lead labels, citation check, Evidence section in reports
 - [x] v1.0: code cleanup, shared helpers, test suite
@@ -683,6 +683,7 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 - [x] v1.32.0: three more subdomain sources and SPF addresses (issue #35), from the same passive BBOT run on a real program: subdomain.center, HackerTarget and AnubisDB, which alone found 12, 10 and 3 live hosts Monomi missed. They run in parallel with the others, fail on their own, keep saved copies and history like OTX, and say their limits: subdomain.center's keyless answer is a random sample of up to 500 names (marked partial, so it never makes hosts look gone; a paid key in `SUBDOMAIN_CENTER_API_KEY` gets the whole list), HackerTarget allows 50 free requests a day per IP and Monomi uses at most 45 in any 24 hours, AnubisDB is open. RapidDNS (2 hosts) isn't one: its API needs a paid plan. Reverse DNS now also asks about the single addresses in the domain's SPF record (`ip4:`, never ranges or `include:`), whose names can be the target's own mail hosts. Over MCP, `find_subdomains` gets the new sources inside its existing 45-second source budget. SendGrid and Proofpoint are named by network owner and count as third-party hosting: on the live check, SPF reverse DNS brought in ten hosts with plain A records onto SendGrid's sending servers, which had read as the target's own and been suggested for `--fingerprint`
 - [x] v1.32.1: live hosts per source. After `--enrich`, one line per source says how many of its names are live (resolve to an address now; wildcard-only names don't count) and how many live hosts only it found, most live first, and `--json` keeps it in `enrichment.by_source` (`names`, `live`, `only`). Pure counting, no new lookups. From the v1.32.0 live check, where 184 of 311 names had no address, most from subdomain.center's database: the line shows what each source is really worth on every run
 - [x] v1.32.2: subdomain.center's keyless sample is marked `sampled` as well as `partial`. History still treats it as partial (hosts never marked gone), but it's incomplete by design on every big domain, not because something failed, so tools that warn about cut-short sources can tell the two apart: 0x41's vet coverage notes the sample without calling every big vet partial. Also in MCP `find_subdomains`' sources
+- [x] v1.33.0: the suite is now OSLO33 (code name 0x33), and the `0x41` command is `s33k`. The repo moved to [github.com/OSLO-33/monomi](https://github.com/OSLO-33/monomi) (old links redirect). The shared key file moved to `~/.config/oslo33/keys.env`: the old `~/.config/0x41/` is never read, and when only it exists the MCP server's startup notes and `doctor` name it with the one command that moves it (`mv ~/.config/0x41 ~/.config/oslo33`). The banner reads `by Øx33`, the User-Agent `oslo33-monomi/...`, and the AI reports are written as OSLO33. Scans, findings, MCP tools and every contract field are unchanged
 
 **Next**
 - [ ] ffuf as an optional `--content` backend, for big wordlists on targets that allow a high rate: keeping Monomi's scope check, request log and per-host cap in front of it
@@ -702,14 +703,14 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 
 ## Licensing
 
-Copyright (c) 2026 0x41.
+Copyright (c) 2026 OSLO33.
 
 From v1.28.0 on, mønømi is licensed under the **GNU Affero General Public License v3.0 only** (AGPL-3.0-only); see [LICENSE](LICENSE). Versions before v1.28.0 were released under the MIT License and stay under it.
 
 In short: you can use, study, change and share it. If you share a changed version, or run one as a network service other people use, you must make its source available to them under the same license. This is a summary; the LICENSE text is what counts.
 
-Outside contributions need a contributor license agreement (CLA), so 0x41 can keep licensing the project as a whole. Open an issue and ask before sending a pull request.
+Outside contributions need a contributor license agreement (CLA), so OSLO33 can keep licensing the project as a whole. Open an issue and ask before sending a pull request.
 
 ---
 
-Built by **0x41**.
+Built by **OSLO33**.

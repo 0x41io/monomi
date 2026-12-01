@@ -351,7 +351,7 @@ def check_pinned(path: str | None, sha256: str | None, fix: str | None = None) -
     Returns (scope, None) when it can be used, or (scope or None, why not).
     Checked again when an approved active check runs (approvals.claim), so
     a file edited after the approval can't be used. fix is the command that
-    makes a new approval, for the messages (default: Monomi's; 0x41 passes
+    makes a new approval, for the messages (default: Monomi's; s33k passes
     its own)."""
     if not path:
         return None, NO_SCOPE

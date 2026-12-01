@@ -1,7 +1,7 @@
 """
 The suite key file (monomi/keys.py, issue #27 part A): Monomi loads only
 the keys it uses, only from a file nobody else can read, never printed; it
-leaves the other 0x41 tools' keys alone; `mcp keys` writes it from the
+leaves the other OSLO33 tools' keys alone; `mcp keys` writes it from the
 terminal's keys without showing them. Every test uses a temp file and a
 stand-in environment (a dict), so no real key or env var is touched.
 """
@@ -28,7 +28,43 @@ def keyfile(tmp_path):
 
 
 def test_path_is_the_shared_suite_file():
-    assert keys.keys_path().endswith(os.path.join(".config", "0x41", "keys.env"))
+    assert keys.keys_path().endswith(os.path.join(".config", "oslo33", "keys.env"))
+
+
+# --- v1.33.0: the suite was renamed; the old folder is named, never read ------
+
+
+def test_old_file_left_behind_is_named_with_the_move_command_and_not_loaded(tmp_path):
+    new, old = tmp_path / "oslo33" / "keys.env", tmp_path / "0x41" / "keys.env"
+    old.parent.mkdir()
+    old.write_text(f"OTX_API_KEY={OTX}\n")
+    os.chmod(old, 0o600)
+    env = {}
+    notes = keys.load(str(new), env, old=str(old))
+    assert env == {}                                    # nothing loaded from the old place
+    assert str(old) in notes[0] and keys.move_cmd() in notes[0]
+    assert OTX not in "".join(notes)
+
+
+def test_no_old_file_means_the_usual_no_key_note(tmp_path):
+    notes = keys.load(str(tmp_path / "oslo33" / "keys.env"), {}, old=str(tmp_path / "0x41" / "keys.env"))
+    assert notes[0].startswith("no key file") and "old one" not in notes[0]
+
+
+def test_new_file_wins_even_if_the_old_one_is_still_there(tmp_path, keyfile):
+    old = tmp_path / "old.env"
+    old.write_text("OTX_API_KEY=stale\n")
+    env = {}
+    keys.load(keyfile(f"OTX_API_KEY={OTX}\n"), env, old=str(old))
+    assert env == {"OTX_API_KEY": OTX}
+
+
+def test_doctor_warns_about_the_old_file_with_the_move_command(tmp_path):
+    old = tmp_path / "0x41" / "keys.env"
+    old.parent.mkdir()
+    old.write_text("OTX_API_KEY=x\n")
+    r = doctor.key_file_result(str(tmp_path / "oslo33" / "keys.env"), {}, old=str(old))
+    assert r["status"] == doctor.WARN and r["fix"] == keys.move_cmd() and str(old) in r["detail"]
 
 
 def test_load_puts_otx_in_the_environment_names_only(keyfile):
@@ -40,7 +76,7 @@ def test_load_puts_otx_in_the_environment_names_only(keyfile):
 
 
 def test_other_suite_keys_stay_in_the_file_but_are_not_loaded(keyfile):
-    # NVD_API_KEY is kaidoku's (0x41 mcp loads it): Monomi neither loads it nor complains
+    # NVD_API_KEY is kaidoku's (s33k mcp loads it): Monomi neither loads it nor complains
     env = {}
     notes = keys.load(keyfile(f"OTX_API_KEY={OTX}\nNVD_API_KEY={NVD}\n"), env)
     assert env == {"OTX_API_KEY": OTX}
@@ -99,7 +135,7 @@ def test_bad_lines_are_noted_by_line_number_not_content(keyfile):
 # --- monomi.py mcp keys -----------------------------------------------------------
 
 def test_write_from_env_writes_a_private_file_without_showing_values(tmp_path):
-    path = tmp_path / "cfg" / "0x41" / "keys.env"
+    path = tmp_path / "cfg" / "oslo33" / "keys.env"
     shown = []
     code = keys.write_from_env(str(path), {"OTX_API_KEY": OTX, "ANTHROPIC_API_KEY": "sk"},
                                ask=lambda q: "y", out=shown.append)
@@ -116,7 +152,7 @@ def test_write_from_env_writes_a_private_file_without_showing_values(tmp_path):
 
 
 def test_write_keeps_the_other_tools_keys(keyfile):
-    # 0x41 wrote NVD_API_KEY; Monomi rewriting the file must not drop it
+    # s33k wrote NVD_API_KEY; Monomi rewriting the file must not drop it
     path = keyfile(f"NVD_API_KEY={NVD}\n")
     keys.write_from_env(path, {"OTX_API_KEY": OTX}, ask=lambda q: "y", out=lambda s: None)
     found, _ = keys.read(path)

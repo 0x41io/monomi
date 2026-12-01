@@ -1,7 +1,7 @@
 """
-The approvals core: the plumbing every 0x41 human-approval gate shares.
+The approvals core: the plumbing every OSLO33 human-approval gate shares.
 
-An agent asks for something active (Monomi's fingerprint_hosts, a 0x41
+An agent asks for something active (Monomi's fingerprint_hosts, an s33k
 vet's active proofs, later Akashi's app-logic steps). That request sends
 nothing. A person approves it with a typed yes at a real terminal, and the
 approval can then be used once, before it expires. What each tool approves
@@ -24,8 +24,8 @@ local_hm(), so "until 10:15" means 10:15 where they are.
 Honest limit: an agent with a shell on this machine can fake a terminal.
 The gate is against agents that only have MCP tools.
 
-0x41 imports this module, so its public names are locked by a contract test
-(tests/test_approvalcore.py). Change them only together with 0x41.
+s33k imports this module, so its public names are locked by a contract test
+(tests/test_approvalcore.py). Change them only together with s33k.
 """
 
 import json
@@ -86,7 +86,7 @@ class Store:
 
     tool names it in refusals ("the person running Monomi ..."), and
     approve_cmd(rid) gives the command that approves an id (Monomi:
-    `python monomi.py approve RID --scope FILE`, 0x41: `0x41 approve RID
+    `python monomi.py approve RID --scope FILE`, s33k: `s33k approve RID
     --scope FILE`)."""
 
     def __init__(self, folder: str, tool: str, approve_cmd):

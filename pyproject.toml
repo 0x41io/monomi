@@ -7,11 +7,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "monomi"
-description = "0x41 / monomi - passive domain recon with AI synthesis"
+description = "OSLO33 / monomi - passive domain recon with AI synthesis"
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
-authors = [{ name = "0x41" }]
+authors = [{ name = "OSLO33" }]
 # Only the versions Monomi is actually tested on (3.14 in WSL, 3.15 on Windows)
 requires-python = ">=3.14"
 # Both come from the files that already hold them, so there's still one place to change each:
@@ -19,7 +19,7 @@ requires-python = ">=3.14"
 dynamic = ["version", "dependencies"]
 
 [project.urls]
-Homepage = "https://github.com/0x41io/monomi"
+Homepage = "https://github.com/OSLO-33/monomi"
 
 # Commands pip puts on your PATH: `monomi example.com` and `monomi-mcp`
 [project.scripts]

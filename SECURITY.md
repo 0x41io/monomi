@@ -16,7 +16,7 @@ Please **don't open a public issue** for security problems.
 
 Report it privately through GitHub instead:
 **Security** tab → **Report a vulnerability**
-(https://github.com/0x41io/monomi/security/advisories/new)
+(https://github.com/OSLO-33/monomi/security/advisories/new)
 
 Include what you found, how to reproduce it, and the impact you expect.
 You'll get a reply within **7 days**. Once a fix is ready, it ships in a new

@@ -1,7 +1,7 @@
 # AGENTS.md: how we work on Monomi
 
 Read this before changing anything. It applies to every AI agent working on
-this repo (Claude, Grok, or anyone else). Roi (øk) owns 0x41 and makes the
+this repo (Claude, Grok, or anyone else). Roi (øk) owns OSLO33 and makes the
 final call on every change.
 
 ## What Monomi is
@@ -18,10 +18,10 @@ Brand promise: **Monomi proves what it finds and never invents a finding.**
   `monomi.py approve ID --scope FILE`, typed yes, single use, see
   `approvals.py`). No MCP tool may take a scope file, a research file, a yes
   or anything but the approval id. Suggestions never run anything.
-- `approvalcore.py` is the approvals core for the whole 0x41 suite (0x41
+- `approvalcore.py` is the approvals core for the whole OSLO33 suite (s33k
   imports it). Every human-approval gate is built on it, never on a copy.
   Its public names are locked by `tests/test_approvalcore.py`: change one
-  only together with 0x41.
+  only together with s33k.
 - Whether something is an attack path, a lead or set aside is decided in one
   place: `gate.py`. Path rules build candidates and say what they rest on; they
   never decide the tier themselves. A new check goes into the gate's checklist
@@ -137,6 +137,6 @@ merge. Several PRs touching one file are cleaner applied by hand in one commit.
 ## Licensing (from v1.28.0)
 
 - mønømi is AGPL-3.0-only from v1.28.0 on; earlier versions stay MIT. New files fall under it: add no MIT headers or other license notices.
-- Borrow ideas from other tools (BBOT, ARTEX, ...), never their code: no copying, pasting or translating code from another project, whatever its license, so 0x41 keeps full ownership and can sell or relicense later.
+- Borrow ideas from other tools (BBOT, ARTEX, ...), never their code: no copying, pasting or translating code from another project, whatever its license, so OSLO33 keeps full ownership and can sell or relicense later.
 - A new dependency needs its license checked first: MIT, BSD, ISC, Apache-2.0, LGPL, MPL-2.0 and PSF are fine; GPL-2.0-only is not compatible. Name it in the patch description.
 - No outside code contributions without a CLA: ask Roi.

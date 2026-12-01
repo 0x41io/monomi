@@ -5,12 +5,12 @@ Shared helpers used across monomi: version info, hostname checks, timestamps.
 import re
 from datetime import datetime, timezone
 
-VERSION = "1.32.2"
-USER_AGENT = f"0x41-monomi/{VERSION} (passive OSINT research)"
+VERSION = "1.33.0"
+USER_AGENT = f"oslo33-monomi/{VERSION} (passive OSINT research)"
 # Active checks (--fingerprint, --exposed-files) contact the target's own
 # servers, so they say so plainly: a site owner reading their logs should
 # see who came by and why, with a link, not a UA that claims to be passive.
-ACTIVE_USER_AGENT = f"0x41-monomi/{VERSION} (active security check; github.com/0x41io/monomi)"
+ACTIVE_USER_AGENT = f"oslo33-monomi/{VERSION} (active security check; github.com/OSLO-33/monomi)"
 
 # Real hostnames only use letters, digits, dots, hyphens (and sometimes underscores).
 # Certificates can contain any text, so anything else is dropped: it protects the

@@ -9,7 +9,7 @@ in its X-Truncated header. A sample changes from run to run, so a truncated
 answer is marked "partial": history keeps last scan's hosts instead of marking
 them gone, and it never replaces a complete saved copy. It's also marked
 "sampled" (v1.32.2): incomplete by design, every time, not because something
-went wrong, so a tool that warns about cut-short sources (0x41's coverage)
+went wrong, so a tool that warns about cut-short sources (s33k's coverage)
 can say so without crying wolf on every big domain. A key (their paid
 plans) in SUBDOMAIN_CENTER_API_KEY gets the whole list, page by page.
 From a real bug bounty run where it found 12 live hosts no other source had
