@@ -135,7 +135,7 @@ def test_flag_adds_the_hosts_and_names_what_wasnt_used(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "BBOT: 3 in-scope hostnames from" in out
     assert "Skipped 1 DNS name BBOT itself marked out of scope" in out
-    assert "Not used (other BBOT event types; Monomi checks these itself): ASN: 1, OPEN_TCP_PORT: 2" in out
+    assert "Not used (other BBOT event types; MONOMI checks these itself): ASN: 1, OPEN_TCP_PORT: 2" in out
 
 
 def test_unreadable_file_stops_the_scan(tmp_path, capsys):
@@ -192,7 +192,7 @@ def test_mcp_adds_the_bbot_source(scans):
 
 
 @pytest.mark.parametrize("path, says", [
-    ("../../etc/passwd.json", "must be inside Monomi's scans folder"),
+    ("../../etc/passwd.json", "must be inside MONOMI's scans folder"),
     ("lab.txt", "must be a .json or .ndjson or .jsonl file"),
     ("missing.json", "not found"),
 ])

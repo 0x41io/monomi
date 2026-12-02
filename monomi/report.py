@@ -131,7 +131,7 @@ def to_markdown(results: dict, generated) -> str:
     found = findings(results)
     ai = results.get("ai_report")
 
-    lines = [f"# mønømi report: {target}", "",
+    lines = [f"# MONOMI report: {target}", "",
              f"*Generated {generated:%Y-%m-%d %H:%M} · "
              f"sources: {', '.join(s['sources']) or 'none'} · "
              f"{plural(s['hostnames'], 'hostname')}"
@@ -247,9 +247,9 @@ def to_html(results: dict, generated) -> str:
     out = ['<!DOCTYPE html>', '<html lang="en"><head><meta charset="utf-8">',
            f'<meta http-equiv="Content-Security-Policy" content="{CSP}">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-           f"<title>mønømi report: {esc(target)}</title>",
+           f"<title>MONOMI report: {esc(target)}</title>",
            f"<style>{STYLE}</style></head><body>",
-           f"<h1>[mønømi] {esc(target)}</h1>",
+           f"<h1>MONOMI report: {esc(target)}</h1>",
            f'<p class="meta">Generated {generated:%Y-%m-%d %H:%M} · sources: '
            f"{esc(', '.join(s['sources']) or 'none')} · "
            f"{plural(s['hostnames'], 'hostname')}"
@@ -290,7 +290,7 @@ def to_html(results: dict, generated) -> str:
         out.append("<p><em>Nothing to fix was found in this scan.</em></p>")
 
     out += ["<h2>Attack paths (built by code)</h2>",
-            '<p class="note">Worked out by monomi\'s code from the evidence below, not by '
+            '<p class="note">Worked out by MONOMI\'s code from the evidence below, not by '
             "the AI. A path shows how an attack would most likely go, not proof that it "
             "works.</p>"]
     if not built["paths"]:
@@ -344,7 +344,7 @@ def to_html(results: dict, generated) -> str:
         cites += ai["text"]
     listed = evidence.cited_ids(cites)
     out += ["<h2>Evidence</h2>",
-            '<p class="note">Facts collected by monomi\'s code, not written by the AI. '
+            '<p class="note">Facts collected by MONOMI\'s code, not written by the AI. '
             "Every citation above points to one of these.</p><ul>"]
     for e in results["evidence"]:
         if e["id"] not in listed:
@@ -405,7 +405,7 @@ def save(results: dict, formats: list[str], generated, folder: str = None) -> li
 
 
 def short_path(path: str) -> str:
-    """'reports/x.md' when run from the monomi folder, the full path otherwise."""
+    """'reports/x.md' when run from the MONOMI folder, the full path otherwise."""
     rel = os.path.relpath(path)
     return path if rel.startswith("..") else rel
 

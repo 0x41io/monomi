@@ -89,7 +89,7 @@ def fetch_raw(domain: str, timeout: int = TIMEOUT) -> tuple[list[str], str | Non
         try:
             offset = int(headers["X-Next-Offset"])
         except ValueError:
-            return names, "gave a next page Monomi couldn't read", False
+            return names, "gave a next page MONOMI couldn't read", False
         more, headers = _get(domain, offset, timeout)
         names += more
         pages += 1

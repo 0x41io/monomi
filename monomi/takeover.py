@@ -8,7 +8,7 @@ deleted name, and then they control what shows up on your subdomain.
 
 This check only does DNS lookups (asked of DNS servers, not the target),
 so it stays passive. A hit is a LEAD, not proof: confirming a takeover
-means actually claiming the name, which Monomi never does.
+means actually claiming the name, which MONOMI never does.
 """
 
 from concurrent.futures import ThreadPoolExecutor

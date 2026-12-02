@@ -1,16 +1,16 @@
 ---
 name: Field test report
-about: Something broke or looked wrong when you ran Monomi on a real target
+about: Something broke or looked wrong when you ran MONOMI on a real target
 title: "Field test: "
 ---
 
 <!--
-Thanks for testing Monomi. Please don't include secrets, API keys, tokens,
+Thanks for testing MONOMI. Please don't include secrets, API keys, tokens,
 or any data from outside the program's scope. If the program doesn't allow
 disclosure, replace target names with placeholders (target.example).
 -->
 
-**Monomi version:** <!-- shown in the banner, e.g. v1.12.0 -->
+**MONOMI version:** <!-- shown in the banner, e.g. v1.12.0 -->
 
 **How you ran it:** <!-- CLI, or MCP with which client (Claude app, Claude Code, Codex, ...) -->
 

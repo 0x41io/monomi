@@ -1,6 +1,6 @@
 """
 The validation gate: one fixed checklist every attack path must pass
-before Monomi calls it a finding.
+before MONOMI calls it a finding.
 
 The rules in paths.py don't decide whether what they built is an attack
 path or only a lead. Each rule builds a candidate and says what it rests
@@ -30,7 +30,7 @@ The gate input a rule gives (every key optional except door/no_door):
 
 Program notes are not a check: they never change finding, lead or set
 aside. Whether something is eligible depends on the program's own rules,
-which Monomi can't know, so the note only says to check them.
+which MONOMI can't know, so the note only says to check them.
 """
 
 from monomi.categorize import _find_match
@@ -353,7 +353,7 @@ def seen_this_run(candidate: dict, ctx: Context) -> str | None:
                         "not this scan: re-run to confirm it")
             if s.get("imported_at"):
                 return (f"{eid} was imported ({s['name']}) and its collection time is unknown: "
-                        "re-run Monomi's own checks to confirm it")
+                        "re-run MONOMI's own checks to confirm it")
     return None
 
 
@@ -393,7 +393,7 @@ def claimable(candidate: dict, ctx: Context) -> str | None:
         if ctx.target and _under(cname, ctx.target):
             return f"{cname} is inside {ctx.target}, so only its owner can create that name"
         if not claim["claimable"]:
-            return (f"who can claim {cname} is unknown: it isn't on a service Monomi knows lets "
+            return (f"who can claim {cname} is unknown: it isn't on a service MONOMI knows lets "
                     "deleted names be claimed again, and whether its domain can be registered "
                     "wasn't checked")
     private = [ip for ip in candidate["gate_input"].get("ips", []) if ip in ctx.private]

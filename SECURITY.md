@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of Monomi gets security fixes. Please update to the
+Only the latest release of MONOMI gets security fixes. Please update to the
 newest version before reporting an issue.
 
 | Version        | Supported |
@@ -24,13 +24,13 @@ release and you'll be credited in the release notes unless you'd rather not be.
 
 ## Scope
 
-Monomi is **passive by default**: it reads public sources (Certificate
+MONOMI is **passive by default**: it reads public sources (Certificate
 Transparency logs, DNS, Team Cymru, Shodan InternetDB, the Tor exit list) and
 doesn't send traffic to the target. `--fingerprint` is the only active check
 (one homepage request per host), and the MCP server mode is passive-only.
 
 In scope:
-- Bugs in Monomi's own code, e.g. untrusted data (hostnames, banners, DNS
+- Bugs in MONOMI's own code, e.g. untrusted data (hostnames, banners, DNS
   records, SpiderFoot imports) breaking out of the terminal output, the AI
   prompt, saved reports or JSON
 - The MCP server exposing more than its passive tools, or skipping its input
@@ -38,8 +38,8 @@ In scope:
 - Leaking secrets such as your `ANTHROPIC_API_KEY`
 
 Out of scope:
-- Vulnerabilities in third-party services Monomi queries (crt.sh, Cert Spotter,
+- Vulnerabilities in third-party services MONOMI queries (crt.sh, Cert Spotter,
   Shodan, Team Cymru, the Anthropic API). Report those to the service.
-- Findings Monomi reports about a scanned target. Those belong to the target's
+- Findings MONOMI reports about a scanned target. Those belong to the target's
   owner.
-- Using Monomi against systems you don't own or have permission to assess.
+- Using MONOMI against systems you don't own or have permission to assess.

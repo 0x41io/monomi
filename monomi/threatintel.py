@@ -269,8 +269,8 @@ def build_evidence(results: dict) -> list[dict]:
             add(f"The {name} lookup for {ip} failed, so that part is unknown", name, when)
 
         for l in r["labels"]:
-            add(f"monomi rule: {ip} labeled {l['label']} ({l['reason']})",
-                f"monomi rules, from {l['source']}", when)
+            add(f"MONOMI rule: {ip} labeled {l['label']} ({l['reason']})",
+                f"MONOMI rules, from {l['source']}", when)
 
     return evidence
 

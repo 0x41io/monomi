@@ -74,7 +74,7 @@ def test_summary_counts(lab):
 
 def test_markdown_sections(lab):
     md = report.to_markdown(lab, WHEN)
-    assert md.startswith(f"# mønømi report: {LAB}\n")
+    assert md.startswith(f"# MONOMI report: {LAB}\n")
     assert "*Generated 2026-11-08 11:20 · sources: Cert Spotter, hosts file" in md
     for heading in ("## Summary", "## Findings", "## Attack paths (built by code)",
                     "## Evidence"):

@@ -137,7 +137,7 @@ def _action(facts, what=None, owners=None):
 
 
 def _targets(hosts=(), ips=(), **extra):
-    """What a path or lead is about, for tools that act on it (Akashi).
+    """What a path or lead is about, for tools that act on it (AKASHI).
 
     Always "hosts" and "ips" (maybe empty), so every item can be checked
     against a scope file the same way, plus rule-specific keys. Built from
@@ -939,7 +939,7 @@ def paths_appendix(built: dict) -> str:
     lines = [
         "## Attack paths (built by code)",
         "",
-        "Worked out by monomi's code from the evidence above, not by the AI. "
+        "Worked out by MONOMI's code from the evidence above, not by the AI. "
         "A path shows how an attack would most likely go, not proof that it works.",
         "",
     ]

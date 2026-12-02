@@ -1,5 +1,5 @@
 """
-monomi mcp setup: add Monomi to an MCP client's config (the Claude desktop
+monomi mcp setup: add MONOMI to an MCP client's config (the Claude desktop
 app by default; see CLIENTS for the others).
 
     python monomi.py mcp setup          # show the change, ask, then write it
@@ -20,7 +20,7 @@ Safe by design: only the "monomi" entry changes (other servers and settings
 stay as they are), the old file is backed up first, a file that can't be
 read is never overwritten, and the new file is swapped in whole.
 
-Every client stores the same entry inside Monomi: {"command", "args"}, with
+Every client stores the same entry inside MONOMI: {"command", "args"}, with
 --rate in args when set. A client adapter (Client below)
 only knows where that client's config lives and how to read and write it, so
 the safety rules above are written once and hold for every client.
@@ -87,7 +87,7 @@ def server_args():
 
 
 def server_entry():
-    """How the Claude app should start Monomi's MCP server.
+    """How the Claude app should start MONOMI's MCP server.
 
     In WSL the app runs on Windows, so it starts Linux through wsl.exe:
     -d picks this Linux (WSL_DISTRO_NAME), -e runs Python directly, no shell.
@@ -270,7 +270,7 @@ def change(config, entry):
 
 
 def with_entry(config, entry):
-    """A copy of the config with Monomi's entry set; everything else kept."""
+    """A copy of the config with MONOMI's entry set; everything else kept."""
     new = dict(config)
     new["mcpServers"] = {**config.get("mcpServers", {}), NAME: entry}
     return new
@@ -299,8 +299,8 @@ def write_config(path, config):
 
 class Client:
     """One MCP client's config: where it lives, how to read and write it, and
-    how Monomi's entry looks in it. Each method gets or gives the entry in
-    Monomi's own shape, {"command", "args"}; the adapter translates."""
+    how MONOMI's entry looks in it. Each method gets or gives the entry in
+    MONOMI's own shape, {"command", "args"}; the adapter translates."""
     key = ""        # the --client name
     label = ""      # how messages name it, e.g. "the Claude app"
     restart = ""    # what to do after a change, so the client loads it
@@ -314,11 +314,11 @@ class Client:
         raise NotImplementedError
 
     def entry(self, doc):
-        """Monomi's entry from a parsed config, in Monomi's shape, or None."""
+        """MONOMI's entry from a parsed config, in MONOMI's shape, or None."""
         raise NotImplementedError
 
     def with_entry(self, doc, entry):
-        """A copy of the config with Monomi's entry set; everything else kept."""
+        """A copy of the config with MONOMI's entry set; everything else kept."""
         raise NotImplementedError
 
     def dump(self, doc):
@@ -326,7 +326,7 @@ class Client:
         raise NotImplementedError
 
     def show(self, entry):
-        """Monomi's entry as it will look in this client's file."""
+        """MONOMI's entry as it will look in this client's file."""
         raise NotImplementedError
 
     def printable(self, entry):
@@ -334,7 +334,7 @@ class Client:
         raise NotImplementedError
 
     def base(self):
-        """How this client starts Monomi's server (before scope and active flags)."""
+        """How this client starts MONOMI's server (before scope and active flags)."""
         raise NotImplementedError
 
 
@@ -346,7 +346,7 @@ class Claude(Client):
     label = "the Claude app"
     restart = ("fully quit the Claude app, not just its window (Windows: "
                "right-click its tray icon > Quit; macOS: Cmd+Q), open it again, "
-               "and ask Claude to run Monomi's ping tool")
+               "and ask Claude to run MONOMI's ping tool")
 
     def paths(self):
         return config_paths()
@@ -374,7 +374,7 @@ class Claude(Client):
 
 
 def direct_entry():
-    """How a client that runs where Monomi runs starts the server: this
+    """How a client that runs where MONOMI runs starts the server: this
     Python, no wsl.exe (unlike the Claude app on Windows reaching into WSL)."""
     return {"command": sys.executable, "args": server_args()}
 
@@ -393,7 +393,7 @@ class Codex(Client):
     and args, in $CODEX_HOME/config.toml or ~/.codex/config.toml. The key is
     mcp_servers with an underscore: Codex silently ignores mcpServers.
     tomlkit keeps the file's comments and layout, and any other keys in
-    Monomi's own table (say a tool_timeout_sec you added) stay as they are."""
+    MONOMI's own table (say a tool_timeout_sec you added) stay as they are."""
     key = "codex"
     label = "Codex"
     restart = ("start a new Codex session (`codex`) and type /mcp to check that "
@@ -450,16 +450,16 @@ class Codex(Client):
 
 class OpenCode(Client):
     """OpenCode: JSON in ~/.config/opencode/opencode.json (or .jsonc), with
-    Monomi as {"type": "local", "command": [python, mcp_server.py, ...]}.
+    MONOMI as {"type": "local", "command": [python, mcp_server.py, ...]}.
 
     Two shapes: V1 puts servers right under "mcp", V2 under "mcp.servers".
-    V2 still reads V1, but V1 can't read V2, so Monomi writes the V1 shape
+    V2 still reads V1, but V1 can't read V2, so MONOMI writes the V1 shape
     unless the file already uses mcp.servers, and never mixes the two.
 
     OpenCode allows comments and trailing commas (JSONC). Python's json
     can't keep comments, so a file with them is never rewritten: setup
     stops and says how to get the entry to paste in by hand. Other keys in
-    Monomi's own object (environment, timeout...) are kept."""
+    MONOMI's own object (environment, timeout...) are kept."""
     key = "opencode"
     label = "OpenCode"
     restart = "quit OpenCode and start it again so it reads the new config"
@@ -533,7 +533,7 @@ class Hermes(Client):
 
     ruamel.yaml edits the file in place: comments, key order and quotes stay,
     and the file's own indentation is detected and kept. Other keys in
-    Monomi's own entry (env, timeout, tools...) stay as they are."""
+    MONOMI's own entry (env, timeout, tools...) stay as they are."""
     key = "hermes"
     label = "Hermes"
     restart = ("type /reload-mcp in a running Hermes chat, or start a new `hermes` "
@@ -681,7 +681,7 @@ def setup(yes=False, client=None, rate_text=None, clear_rate=False):
 
     to_write = [p for p, (status, _, _) in plans.items() if status != "unchanged"]
     if not to_write:
-        ui.good(f"Monomi is already set up in {client.label}. Nothing to change.")
+        ui.good(f"MONOMI is already set up in {client.label}. Nothing to change.")
         return 0
     if not yes and not ask("\nWrite this? [y/N] "):
         ui.info("Nothing was changed.")
@@ -699,7 +699,7 @@ def setup(yes=False, client=None, rate_text=None, clear_rate=False):
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="monomi.py mcp",
-        description="set up Monomi's MCP server in an MCP client (default: the Claude desktop app)")
+        description="set up MONOMI's MCP server in an MCP client (default: the Claude desktop app)")
     parser.add_argument("action", choices=["setup"])
     parser.add_argument("--client", choices=sorted(CLIENTS), default="claude",
                         help="which MCP client to set up (default: claude, the Claude desktop app)")

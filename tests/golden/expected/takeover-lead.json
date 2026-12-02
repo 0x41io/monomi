@@ -185,12 +185,12 @@
             {
               "check": 6,
               "name": "claimable / reachable",
-              "why": "who can claim gone-zz9.unknownhost.test is unknown: it isn't on a service Monomi knows lets deleted names be claimed again, and whether its domain can be registered wasn't checked"
+              "why": "who can claim gone-zz9.unknownhost.test is unknown: it isn't on a service MONOMI knows lets deleted names be claimed again, and whether its domain can be registered wasn't checked"
             }
           ],
           "notes": []
         },
-        "missing": "who can claim gone-zz9.unknownhost.test is unknown: it isn't on a service Monomi knows lets deleted names be claimed again, and whether its domain can be registered wasn't checked",
+        "missing": "who can claim gone-zz9.unknownhost.test is unknown: it isn't on a service MONOMI knows lets deleted names be claimed again, and whether its domain can be registered wasn't checked",
         "id": "L1"
       }
     ],

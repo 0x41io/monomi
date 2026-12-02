@@ -540,7 +540,7 @@ def test_mcp_points_at_this_monomi(monkeypatch, tmp_path):
     fake_mcp(monkeypatch, tmp_path, {"a.json": config_with(ENTRY)})
     [r] = doctor.check_mcp()
     assert r["status"] == OK
-    assert r["detail"] == "Claude app config points at this Monomi"
+    assert r["detail"] == "Claude app config points at this MONOMI"
 
 
 def test_mcp_no_config_yet(monkeypatch, tmp_path):
@@ -554,7 +554,7 @@ def test_mcp_no_monomi_entry(monkeypatch, tmp_path):
     fake_mcp(monkeypatch, tmp_path, {"a.json": config_with(None)})
     [r] = doctor.check_mcp()
     assert (r["status"], r["detail"]) == (
-        WARN, "Monomi isn't set up in the Claude app")
+        WARN, "MONOMI isn't set up in the Claude app")
 
 
 def test_mcp_points_at_a_different_monomi(monkeypatch, tmp_path):
@@ -562,7 +562,7 @@ def test_mcp_points_at_a_different_monomi(monkeypatch, tmp_path):
     fake_mcp(monkeypatch, tmp_path, {"a.json": config_with(old)})
     [r] = doctor.check_mcp()
     assert r["status"] == WARN
-    assert "a different Monomi" in r["detail"]
+    assert "a different MONOMI" in r["detail"]
 
 
 def test_mcp_broken_json_is_a_warning_not_a_crash(monkeypatch, tmp_path):
@@ -646,7 +646,7 @@ def test_old_flags_still_point_at_this_monomi(monkeypatch, tmp_path):
     # They're reported by check_active, so check_mcp mustn't call the entry "different"
     fake_mcp(monkeypatch, tmp_path, {"a.json": config_with(ACTIVE)})
     [r] = doctor.check_mcp()
-    assert (r["status"], r["detail"]) == (OK, "Claude app config points at this Monomi")
+    assert (r["status"], r["detail"]) == (OK, "Claude app config points at this MONOMI")
 
 
 def test_waiting_approvals_are_counted_and_expired_ones_are_not(monkeypatch, tmp_path):
@@ -754,7 +754,7 @@ def test_each_client_points_at_this_monomi(monkeypatch, tmp_path):
     results = by_name(doctor.check_clients())
     assert set(results) == {"codex", "opencode", "hermes"}  # no "not found" line
     for r in results.values():
-        assert r["status"] == OK and "points at this Monomi, active checks need your approval" in r["detail"]
+        assert r["status"] == OK and "points at this MONOMI, active checks need your approval" in r["detail"]
 
 
 def test_client_with_old_flags_still_points_here_but_warns(monkeypatch, tmp_path):
@@ -762,7 +762,7 @@ def test_client_with_old_flags_still_points_here_but_warns(monkeypatch, tmp_path
            'args = ["server", "--scope", "s.txt", "--scope-sha256", "ab", "--allow-active"]\n')
     fake_clients(monkeypatch, tmp_path, codex=old)
     r = by_name(doctor.check_clients())["codex"]
-    assert r["status"] == WARN and "points at this Monomi, still has flags not used since v1.20" in r["detail"]
+    assert r["status"] == WARN and "points at this MONOMI, still has flags not used since v1.20" in r["detail"]
     assert r["fix"] == "python monomi.py mcp setup --client codex, to remove them"
 
 

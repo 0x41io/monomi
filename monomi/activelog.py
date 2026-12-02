@@ -2,7 +2,7 @@
 
 One JSON object per line, written BEFORE the request is sent (so a request
 that hangs or crashes is still on record). Both the MCP server and the CLI
-write here, so one file answers "what did Monomi send, to whom, under
+write here, so one file answers "what did MONOMI send, to whom, under
 which scope, and what did it refuse?".
 
     {"time", "event": "request", "via": "mcp"|"cli", "tool", "host", "url",
@@ -55,7 +55,7 @@ def request(path, via, tool, host, url, scope_rule, scope, *, rate=None, researc
 
 
 def refused(path, via, tool, reason, host=None, scope=None) -> None:
-    """Something Monomi refused to send: an out-of-scope host (host set) or a
+    """Something MONOMI refused to send: an out-of-scope host (host set) or a
     whole tool call (host None: active off, no scope, scope changed...)."""
     write(path, {"event": "refused", "via": via, "tool": tool, "host": host,
                  "reason": reason, "scope_sha256": sha_of(scope)})

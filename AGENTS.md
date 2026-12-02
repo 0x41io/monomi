@@ -1,13 +1,13 @@
-# AGENTS.md: how we work on Monomi
+# AGENTS.md: how we work on MONOMI
 
 Read this before changing anything. It applies to every AI agent working on
 this repo (Claude, Grok, or anyone else). Roi (øk) owns OSLO33 and makes the
 final call on every change.
 
-## What Monomi is
+## What MONOMI is
 
 Passive, AI-explained external recon: "know your exposure, explained."
-Brand promise: **Monomi proves what it finds and never invents a finding.**
+Brand promise: **MONOMI proves what it finds and never invents a finding.**
 
 - Facts, severity, classification and attack-path chaining come from
   deterministic code. The LLM only narrates. The same scan gives the same
@@ -39,7 +39,7 @@ Brand promise: **Monomi proves what it finds and never invents a finding.**
 
 - All code lives in the `monomi/` package. A new module goes in `monomi/`
   (or `monomi/collectors/`, `monomi/importers/`), never at the repo root.
-- Imports between Monomi's own files are absolute: `from monomi import scope`,
+- Imports between MONOMI's own files are absolute: `from monomi import scope`,
   `from monomi.ui import warn`. Never a bare `import scope`: installed, that
   would be a loose top-level module (tests/test_package.py catches it).
 - The CLI is `monomi/cli.py`. The root `monomi.py` and `mcp_server.py` are
@@ -56,10 +56,10 @@ Brand promise: **Monomi proves what it finds and never invents a finding.**
   `RULE_KEYS` in `tests/test_contract.py`, and a scan there that produces it
   (`test_every_rule_is_covered` fails until it has one). Released rule names
   and targets keys never change.
-- `tests/test_contract.py` locks what Akashi reads: the shape of paths,
+- `tests/test_contract.py` locks what AKASHI reads: the shape of paths,
   leads, gate blocks and evidence, the takeover / around-the-CDN / email
-  fields, status words, and the signatures of the functions Akashi imports.
-  If it fails, you broke Akashi. Change it only on purpose, in the same
+  fields, status words, and the signatures of the functions AKASHI imports.
+  If it fails, you broke AKASHI. Change it only on purpose, in the same
   commit, and say so in the release notes.
 
 ## Before you write code
@@ -136,7 +136,7 @@ merge. Several PRs touching one file are cleaner applied by hand in one commit.
 
 ## Licensing (from v1.28.0)
 
-- mønømi is AGPL-3.0-only from v1.28.0 on; earlier versions stay MIT. New files fall under it: add no MIT headers or other license notices.
+- MONOMI is AGPL-3.0-only from v1.28.0 on; earlier versions stay MIT. New files fall under it: add no MIT headers or other license notices.
 - Borrow ideas from other tools (BBOT, ARTEX, ...), never their code: no copying, pasting or translating code from another project, whatever its license, so OSLO33 keeps full ownership and can sell or relicense later.
 - A new dependency needs its license checked first: MIT, BSD, ISC, Apache-2.0, LGPL, MPL-2.0 and PSF are fine; GPL-2.0-only is not compatible. Name it in the patch description.
 - No outside code contributions without a CLA: ask Roi.

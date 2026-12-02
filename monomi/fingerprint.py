@@ -1,7 +1,7 @@
 """
 HTTP tech fingerprinting: what software is a host running?
 
-This is monomi's one opt-in ACTIVE check. For each host we make a single,
+This is MONOMI's one opt-in ACTIVE check. For each host we make a single,
 normal request for the homepage (the same thing a browser does) and read
 the response headers. Headers like Server and X-Powered-By often name the
 web server and language (nginx, Apache, PHP, ASP.NET...).

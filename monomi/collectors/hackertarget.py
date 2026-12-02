@@ -7,7 +7,7 @@ passive. From a real bug bounty run where it found 10 live hosts no other
 source had (issue #35).
 
 The free API needs no key but allows 50 requests a day per IP address. A
-multi-domain sweep could use them all, so Monomi stops at 45 in any 24 hours
+multi-domain sweep could use them all, so MONOMI stops at 45 in any 24 hours
 (shared by every run, like the other sources' pacing) and keeps a few for you.
 Free answers stop at 500 results: a list that long is marked "partial".
 Errors come back as plain text with HTTP 200, so the body is checked line by

@@ -1,11 +1,11 @@
 """
-Shared helpers used across monomi: version info, hostname checks, timestamps.
+Shared helpers used across MONOMI: version info, hostname checks, timestamps.
 """
 
 import re
 from datetime import datetime, timezone
 
-VERSION = "1.33.0"
+VERSION = "1.33.1"
 USER_AGENT = f"oslo33-monomi/{VERSION} (passive OSINT research)"
 # Active checks (--fingerprint, --exposed-files) contact the target's own
 # servers, so they say so plainly: a site owner reading their logs should
@@ -37,9 +37,9 @@ def parse_version(text) -> tuple[int, int, int] | None:
 
 
 def scan_version(results: dict) -> tuple[int, int, int] | None:
-    """Which Monomi saved this scan, from its "monomi_version" (saved since
+    """Which MONOMI saved this scan, from its "monomi_version" (saved since
     v1.15.0). None for older scans, or if the value isn't X.Y.Z: tools that
-    need the v1.15 fields (Akashi) refuse those scans instead of guessing."""
+    need the v1.15 fields (AKASHI) refuse those scans instead of guessing."""
     return parse_version(results.get("monomi_version"))
 
 

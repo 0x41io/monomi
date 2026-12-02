@@ -1,6 +1,6 @@
 """
 Exposed developer files: API specs and JavaScript source maps a site serves
-to anyone. Monomi's second opt-in ACTIVE check (after --fingerprint).
+to anyone. MONOMI's second opt-in ACTIVE check (after --fingerprint).
 
 An OpenAPI/Swagger spec is a full map of an API's endpoints; a JS source
 map (.map) rebuilds the original source layout, and sometimes the source
@@ -209,7 +209,7 @@ def _map_urls(js_result, host):
 
     Only URLs on this same host are kept. Both come from the target, so a
     script could point its map anywhere (another site, a cloud metadata
-    address); fetching that would leave the hosts Monomi was given.
+    address); fetching that would leave the hosts MONOMI was given.
     """
     urls, js_url = [], js_result["url"]
     headers = js_result["headers"]

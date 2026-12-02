@@ -1,11 +1,11 @@
 ---
-name: monomi
-description: Use when running external recon on a domain the user is allowed to test (their own, or a bug bounty program they're in scope for) with Monomi's MCP tools - subdomains, takeover, DNS/hosting, ports and CVEs, email spoofing, suspicious IPs, and the two gated active checks. Teaches the tool chain and how to report results without overstating them.
+name: MONOMI
+description: Use when running external recon on a domain the user is allowed to test (their own, or a bug bounty program they're in scope for) with MONOMI's MCP tools - subdomains, takeover, DNS/hosting, ports and CVEs, email spoofing, suspicious IPs, and the two gated active checks. Teaches the tool chain and how to report results without overstating them.
 ---
 
-# Monomi
+# MONOMI
 
-Monomi is an external recon tool that runs as an MCP server. Its code decides
+MONOMI is an external recon tool that runs as an MCP server. Its code decides
 every fact, status and severity. Your job is to call the tools in a sensible
 order and report what they returned, accurately. You never decide a finding
 yourself.
@@ -14,7 +14,7 @@ yourself.
 
 - **Report only what the results contain.** Never invent a finding, a host,
   a port or a CVE, and never make one sound worse than its status says.
-- **Use Monomi's status words as given.** `lead` is something to verify, not
+- **Use MONOMI's status words as given.** `lead` is something to verify, not
   a confirmed issue. `stale` is an old DNS record, not a takeover risk. A
   CVE from `check_ports` is inferred from a version banner, and a version
   leak from `fingerprint_hosts` is a lead, not proof of a flaw.
@@ -38,7 +38,7 @@ None of these contact the target's own servers.
 1. `find_subdomains(domain)` lists subdomains from Certificate Transparency
    logs and AlienVault OTX passive DNS, each with a category. Wildcard certs
    mean more hosts likely exist than the logs show. If the user ran
-   subfinder and saved its output inside Monomi's `scans/` folder, pass it
+   subfinder and saved its output inside MONOMI's `scans/` folder, pass it
    as `subfinder_file`. A source with `partial` set stopped early, so its
    list may be incomplete: say so.
 2. Pass its `full_results_file` as `hosts_file` to the next tools, instead
@@ -48,7 +48,7 @@ None of these contact the target's own servers.
      Each lead has a `gate`: `finding` only when DNS-over-HTTPS confirmed
      the target is gone and the service lets deleted names be claimed
      again; otherwise `lead`, with each failed check and why. Report the
-     gate as given. Even a `finding` is unverified: Monomi never claims the
+     gate as given. Even a `finding` is unverified: MONOMI never claims the
      name, so never call it a confirmed takeover.
    - `enrich_hosts(hosts_file=..., domain=...)`: IPs, hosting provider,
      country, private IPs in public DNS, dangling CNAMEs.
@@ -64,7 +64,7 @@ None of these contact the target's own servers.
    is where the network is registered, not where a person is. Never guess
    anyone's location or identity from an IP.
 
-A `hosts_file` must be inside Monomi's `scans/` folder: the
+A `hosts_file` must be inside MONOMI's `scans/` folder: the
 `full_results_file` from `find_subdomains`, or a `.txt` list with one host
 per line. Results files from other tools aren't accepted as `hosts_file`.
 
@@ -95,7 +95,7 @@ call's results alone. They are suggestions; nothing has run.
   called as `already_ran` (exact tool names, e.g.
   `["find_subdomains", "check_takeover"]`) so they aren't suggested again.
   A misspelled name is refused.
-- `cli_only` checks need the Monomi CLI. Tell the user the command; there
+- `cli_only` checks need the MONOMI CLI. Tell the user the command; there
   is no tool for them.
 - Checks marked `active: true` follow the active rules below. A suggestion
   is never permission to run one.

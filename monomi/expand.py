@@ -1,7 +1,7 @@
 """Find more of the target's own hosts from the ones already found (v1.31.0).
 
 Two DNS-only steps, from a real bug bounty run where BBOT found live hosts
-Monomi missed (issue #35). Neither sends anything to the target's servers:
+MONOMI missed (issue #35). Neither sends anything to the target's servers:
 they ask DNS, like --enrich already does, which is why they run with it.
 
 - Parent names: for a found host like a.b.example.com, the names between it

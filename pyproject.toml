@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "monomi"
-description = "OSLO33 / monomi - passive domain recon with AI synthesis"
+description = "OSLO33 / MONOMI - passive domain recon with AI synthesis"
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]

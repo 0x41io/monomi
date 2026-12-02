@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Runs the monomi command line: python monomi.py example.com
+Runs the MONOMI command line: python monomi.py example.com
 
 The code lives in the monomi/ package (monomi/cli.py). This file stays at the
 repo root so existing commands keep working. Python picks the monomi/ folder

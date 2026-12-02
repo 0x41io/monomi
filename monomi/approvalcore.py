@@ -1,8 +1,8 @@
 """
 The approvals core: the plumbing every OSLO33 human-approval gate shares.
 
-An agent asks for something active (Monomi's fingerprint_hosts, an s33k
-vet's active proofs, later Akashi's app-logic steps). That request sends
+An agent asks for something active (MONOMI's fingerprint_hosts, an s33k
+vet's active proofs, later AKASHI's app-logic steps). That request sends
 nothing. A person approves it with a typed yes at a real terminal, and the
 approval can then be used once, before it expires. What each tool approves
 (hosts, plan steps, ...) and what it checks before running stays in that
@@ -84,8 +84,8 @@ def typed_yes(ask, prompt: str) -> bool:
 class Store:
     """Approval records in one folder, for one tool.
 
-    tool names it in refusals ("the person running Monomi ..."), and
-    approve_cmd(rid) gives the command that approves an id (Monomi:
+    tool names it in refusals ("the person running MONOMI ..."), and
+    approve_cmd(rid) gives the command that approves an id (MONOMI:
     `python monomi.py approve RID --scope FILE`, s33k: `s33k approve RID
     --scope FILE`)."""
 

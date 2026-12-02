@@ -1,4 +1,4 @@
-"""Load a SpiderFoot CSV export into Monomi's data structures."""
+"""Load a SpiderFoot CSV export into MONOMI's data structures."""
 
 import csv
 from collections import Counter

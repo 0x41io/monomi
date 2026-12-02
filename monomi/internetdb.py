@@ -9,7 +9,7 @@ itself never receives any traffic from us.
 
 Two things to keep in mind:
 - CVEs here are inferred from version banners, not confirmed. Treat them as
-  leads to verify (kaidoku can triage them).
+  leads to verify (KAIDOKU can triage them).
 - InternetDB is free for non-commercial use. A commercial product built on
   it needs a Shodan license.
 """

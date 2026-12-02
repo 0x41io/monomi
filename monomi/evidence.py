@@ -257,7 +257,7 @@ def build_evidence(results: dict) -> list[dict]:
             elif provider := match_provider(lead["cname"]):
                 add(f"{lead['host']} has a CNAME to {lead['cname']}, and that target does not exist "
                     f"(NXDOMAIN); it is under {provider}'s own domain, so nobody can buy the domain, "
-                    "but this service isn't on Monomi's list: check whether it lets deleted names be "
+                    "but this service isn't on MONOMI's list: check whether it lets deleted names be "
                     "claimed again (can-i-take-over-xyz)", lead_source, ("dns", "cloud"),
                     kind="dangling_provider", host=lead["host"])
             else:
@@ -325,7 +325,7 @@ def evidence_appendix(report: str, evidence: list[dict]) -> str:
     lines = [
         "## Evidence",
         "",
-        "Facts collected by monomi's code, not written by the AI. "
+        "Facts collected by MONOMI's code, not written by the AI. "
         "Every citation in the report above points to one of these.",
         "",
     ]

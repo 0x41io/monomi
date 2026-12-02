@@ -1,24 +1,24 @@
 """Load BBOT's output as an extra source of hostnames (v1.29.0).
 
 BBOT (Black Lantern Security) is a recursive OSINT framework with dozens of
-modules. Monomi doesn't run or bundle it: you run BBOT yourself and pass its
-output.json, so Monomi stays passive and installs nothing extra. Like the
+modules. MONOMI doesn't run or bundle it: you run BBOT yourself and pass its
+output.json, so MONOMI stays passive and installs nothing extra. Like the
 subfinder import, BBOT is only one more source of names: every host still
-goes through Monomi's own checks (DNS, scope, the evidence model, the gate).
+goes through MONOMI's own checks (DNS, scope, the evidence model, the gate).
 
 What's read: output.json, one event per line (BBOT 1.x to 3.x, checked on a
 real 3.1.0 run). A host is kept only if it passes BOTH:
   - BBOT's own scope: a DNS_NAME event at scope_distance 0 (BBOT also finds
     names one hop out, like a provider's nameservers tagged "affiliate,
     distance-1": those are someone else's)
-  - Monomi's: the target domain or one of its subdomains
+  - MONOMI's: the target domain or one of its subdomains
 BBOT's own placeholder names are skipped too (v1.29.1, from PlayStation):
 when it tests a zone for wildcard DNS it records "_wildcard.<zone>", a name
 it made up, not a host (it became a fake "Take over DNS for
 _wildcard.nonprod.pcs..." lead).
 Every other event type (open ports, technologies, findings, URLs...) is
 counted, never used: it came from BBOT's modules, often active ones, and
-Monomi's evidence model can't stand behind it. The counts are reported, so
+MONOMI's evidence model can't stand behind it. The counts are reported, so
 nothing is dropped silently.
 """
 
@@ -115,7 +115,7 @@ def load(path: str, domain: str) -> dict:
 
 
 def to_source(loaded: dict, path: str) -> dict:
-    """The import as a Monomi source record, like the ones collectors return.
+    """The import as a MONOMI source record, like the ones collectors return.
     collected_at is when BBOT wrote the file: the hostnames are as old as that
     run. imported_at marks it as another tool's data."""
     return {

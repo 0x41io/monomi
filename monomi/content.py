@@ -1,6 +1,6 @@
 """
 Content discovery (v1.26): files and paths a site serves that it shouldn't,
-or that are worth a closer look. Monomi's fourth opt-in ACTIVE check.
+or that are worth a closer look. MONOMI's fourth opt-in ACTIVE check.
 
 Only runs with --content (CLI) or discover_content (MCP, after a typed yes).
 For each host it sends a fixed list of GET requests, one per path in PATHS
@@ -599,7 +599,7 @@ def judge_file(path: str, kind: str, answer: dict) -> str | None:
     """What a 200 answer for this file path is, when its content passes that
     kind's check ("a Git HEAD file..."), else None. The one place that
     decides "this is the real file": the list run and recheck_file() (what
-    Akashi re-asks, v1.27) both use it, so they can never disagree."""
+    AKASHI re-asks, v1.27) both use it, so they can never disagree."""
     # a not-found page that echoes the path back must not pass a check because of the path
     body = answer["body"].replace(path.encode(), b"").replace(path.lstrip("/").encode(), b"")
     what = CHECKS[kind](body)

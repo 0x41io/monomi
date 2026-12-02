@@ -9,7 +9,7 @@ Host enrichment: resolve hostnames to IPs, then look up who hosts each IP.
   no API key). Tells you the network owner (e.g. AMAZON-02, CLOUDFLARENET)
   and country for each IP.
 - Wildcards (v1.18): a zone with a wildcard record (*.example.com) answers
-  for ANY name, so junk names from passive DNS look live. Monomi asks DNS
+  for ANY name, so junk names from passive DNS look live. MONOMI asks DNS
   about a few made-up names in each zone; hosts whose answer matches the
   wildcard's are set aside in "wildcard_only" instead of counted as hosts.
 """

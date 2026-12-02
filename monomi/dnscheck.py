@@ -1,7 +1,7 @@
 """
-Shared DNS lookups for every Monomi check (takeover, enrich, ...).
+Shared DNS lookups for every MONOMI check (takeover, enrich, ...).
 
-One place for how Monomi asks DNS questions, so every tool gets the same
+One place for how MONOMI asks DNS questions, so every tool gets the same
 answer for the same host. Order of trust:
   1. the system resolver (normal DNS, port 53)
   2. public DNS servers (1.1.1.1, 8.8.8.8) if the system one doesn't answer

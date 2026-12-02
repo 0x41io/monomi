@@ -1,5 +1,5 @@
 """
-Terminal styling for monomi: the colored banner and status markers.
+Terminal styling for MONOMI: the colored banner and status markers.
 
 Uses plain ANSI escape codes (no extra dependency). Color turns itself off
 when output isn't a terminal (piping to a file) or when NO_COLOR is set.
@@ -64,17 +64,17 @@ LOGO_WIDTH = max(len(row) for row in LOGO)
 
 
 def banner() -> str:
-    """The big white "monomi" with "by Øx33 · version" under its right edge.
+    """The big white "monomi" with "by OSLO-33 · version" under its right edge.
 
     Terminals narrower than the logo get a one-line version instead,
     so the big one never wraps into a mess.
     """
-    tag_text = f"by Øx33 · v{VERSION}"
-    tag = paint("by ", GREY) + paint("Øx33", BOLD, WHITE) + paint(f" · v{VERSION}", GREY)
+    tag_text = f"by OSLO-33 · v{VERSION}"
+    tag = paint("by ", GREY) + paint("OSLO-33", BOLD, WHITE) + paint(f" · v{VERSION}", GREY)
 
     cols = shutil.get_terminal_size((110, 24)).columns
     if cols <= LOGO_WIDTH:
-        return f"\n{paint('mønømi', BOLD, WHITE)}  {tag}\n"
+        return f"\n{paint('MONOMI', BOLD, WHITE)}  {tag}\n"
 
     logo = "\n".join(paint(row, WHITE) for row in LOGO)
     pad = " " * (LOGO_WIDTH - len(tag_text))

@@ -1,8 +1,8 @@
-"""Scope file for ACTIVE checks: which hosts Monomi may send requests to.
+"""Scope file for ACTIVE checks: which hosts MONOMI may send requests to.
 
 Pure logic: reads a file you give it and answers "is this host in scope?".
 No network, no DNS. The MCP server and the CLI use it to refuse active
-requests to anything the person running Monomi didn't approve.
+requests to anything the person running MONOMI didn't approve.
 
 File format (one rule per line, so a bug bounty program's scope list can
 be pasted in):
@@ -351,7 +351,7 @@ def check_pinned(path: str | None, sha256: str | None, fix: str | None = None) -
     Returns (scope, None) when it can be used, or (scope or None, why not).
     Checked again when an approved active check runs (approvals.claim), so
     a file edited after the approval can't be used. fix is the command that
-    makes a new approval, for the messages (default: Monomi's; s33k passes
+    makes a new approval, for the messages (default: MONOMI's; s33k passes
     its own)."""
     if not path:
         return None, NO_SCOPE

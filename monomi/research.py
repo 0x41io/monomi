@@ -9,7 +9,7 @@ ignored. The file is hashed (sha256), like the scope file, and the hash goes
 on every active.log line, so what went out is auditable: the only headers
 added are the ones in the exact file you approved.
 
-Monomi owns this module and Akashi imports it (since v1.19), so both tools
+MONOMI owns this module and AKASHI imports it (since v1.19), so both tools
 read a research file exactly the same way. Passive checks never send it,
 they don't contact the target at all; only active requests carry it.
 """
@@ -69,9 +69,9 @@ def load(path: str) -> Research:
 
 
 def request_headers(research: Research | None = None) -> dict:
-    """The headers for one active request: Monomi's User-Agent, plus the
+    """The headers for one active request: MONOMI's User-Agent, plus the
     research headers when a file is loaded. A program that wants its own
-    User-Agent can set it in the file; it replaces Monomi's."""
+    User-Agent can set it in the file; it replaces MONOMI's."""
     headers = {"User-Agent": ACTIVE_USER_AGENT}
     if research is not None:
         headers.update(research.headers)
@@ -87,7 +87,7 @@ def check_pinned(path: str | None, sha256: str | None, fix: str | None = None) -
     file edited after approval refuses: a program that requires the
     header must never get requests without it, or with something else in it.
     fix is the command that makes a new approval, for the messages (default:
-    Monomi's; s33k passes its own)."""
+    MONOMI's; s33k passes its own)."""
     if not path:
         return None, None
     fix = "a new approval with it: " + (fix or f"`python monomi.py approve ID --scope FILE --research {path}`")

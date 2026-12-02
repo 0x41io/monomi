@@ -8,7 +8,7 @@ is sent to the target directly.
 If the system's DNS can't answer (WSL's DNS relay often times out on TXT
 lookups), it retries with public DNS: Cloudflare, then Google. If port 53
 is blocked or flaky too (VPNs, some networks), it asks over DNS-over-HTTPS,
-like every other Monomi check.
+like every other MONOMI check.
 """
 
 from concurrent.futures import ThreadPoolExecutor

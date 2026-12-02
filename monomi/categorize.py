@@ -1,4 +1,4 @@
-"""Rule-based hostname categories for Monomi.
+"""Rule-based hostname categories for MONOMI.
 
 Tags each hostname with a category based on the words in its name.
 Pure code: no network calls, no AI. The same input always gives the

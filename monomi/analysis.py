@@ -72,7 +72,7 @@ Cloudflare); they belong to the CDN, not the target. Say so once.
 - An IP with "not_own" is someone else's server (third-party hosting, a \
 shared front door): its ports and CVEs belong to that service, never to the \
 target. Never list them as the target's; say so once, naming the service.
-- In section 5, suggest triaging the CVE list with kaidoku and closing or \
+- In section 5, suggest triaging the CVE list with KAIDOKU and closing or \
 firewalling services that don't need to be public.
 - In Limitations, note that Shodan's data can be days or weeks old.
 
@@ -366,7 +366,7 @@ behind the verdict.
 4. **Limitations**: only the limits that apply to this data.
 
 Choosing the verdict and confidence:
-- Base it on the "monomi rule" labels and the facts they come from.
+- Base it on the "MONOMI rule" labels and the facts they come from.
 - Confidence comes from how many independent sources agree: three sources \
 saying Tor is High, one source is Medium, a reverse DNS hint alone is Low.
 - Use **Unknown** when the lookups that matter failed. Never treat a failed \

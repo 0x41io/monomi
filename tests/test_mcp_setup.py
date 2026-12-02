@@ -324,7 +324,7 @@ def test_another_client_loses_the_old_flags_too(monkeypatch, tmp_path):
 
 
 class ListClient(mcp_setup.Client):
-    """A made-up client that stores Monomi as one command list under "tools",
+    """A made-up client that stores MONOMI as one command list under "tools",
     to prove setup's rules (backup, unchanged, typed yes) don't depend on Claude's shape."""
     key, label, restart = "listy", "the list client", "restart the list client"
 

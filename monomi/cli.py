@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OSLO33 / monomi - passive domain reconnaissance with AI synthesis.
+OSLO33 / MONOMI - passive domain reconnaissance with AI synthesis.
 
 Usage:
     python monomi.py example.com
@@ -36,7 +36,7 @@ DOMAIN_RE = re.compile(
 
 
 def short_path(path: str) -> str:
-    """'reports/x.md' when run from the monomi folder, the full path otherwise."""
+    """'reports/x.md' when run from the MONOMI folder, the full path otherwise."""
     rel = os.path.relpath(path)
     return path if rel.startswith("..") else rel
 
@@ -63,8 +63,8 @@ def cli_rate(text: str) -> float:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """All of monomi's command-line options."""
-    parser = argparse.ArgumentParser(description="OSLO33 / monomi - passive domain recon")
+    """All of MONOMI's command-line options."""
+    parser = argparse.ArgumentParser(description="OSLO33 / MONOMI - passive domain recon")
     parser.add_argument("domain", nargs="?", help="target domain, e.g. example.com")
     parser.add_argument("--import", dest="import_file", metavar="FILE", help="analyze a SpiderFoot CSV export")
     parser.add_argument("--json", metavar="FILE", help="save raw results to a JSON file")
@@ -109,10 +109,10 @@ def build_parser() -> argparse.ArgumentParser:
                              "each one must be in scope")
     parser.add_argument("--subfinder", metavar="FILE",
                         help="also check the hostnames in a subfinder output file (plain, -oJ or -oI); "
-                             "Monomi never runs subfinder itself")
+                             "MONOMI never runs subfinder itself")
     parser.add_argument("--bbot", metavar="FILE",
                         help="also check the in-scope hostnames in a BBOT output.json (v1.29); "
-                             "Monomi never runs BBOT itself")
+                             "MONOMI never runs BBOT itself")
     parser.add_argument("--investigate-ip", nargs="+", metavar="IP",
                         help="look into suspicious IP(s): Tor/VPN/hosting signs, network owner, Shodan (asks public sources, never the IP)")
     parser.add_argument("--no-color", action="store_true", help="plain output (also respects NO_COLOR)")
@@ -153,7 +153,7 @@ def read_hosts_file(path: str, domain: str) -> tuple[list[str], list[str]]:
 
     Returns (hosts to check, lines that were skipped, each with the reason).
     Only the target domain and its subdomains are kept, so a file can't
-    point monomi at anything outside the scan.
+    point MONOMI at anything outside the scan.
     """
     hosts, skipped = set(), []
     with open(path) as f:
@@ -279,7 +279,7 @@ def add_bbot(results: dict, path: str, domain: str) -> bool:
         warn(f"Skipped {line}")
     if r["not_used"]:
         shown = ", ".join(f"{ui.safe(t)}: {n}" for t, n in r["not_used"].items())
-        info(f"Not used (other BBOT event types; Monomi checks these itself): {shown}")
+        info(f"Not used (other BBOT event types; MONOMI checks these itself): {shown}")
     return True
 
 
@@ -897,7 +897,7 @@ def run_probe(results: dict, enrichment: dict, active_scope, active=None) -> Non
          + f" {pr['requests']} request(s) sent.")
     blocked = sorted(h for h, r in pr["hosts"].items() if r["redirect_blocked"])
     if blocked:
-        warn(f"{len(blocked)} host(s) had a redirect Monomi refused to follow: {', '.join(blocked)}")
+        warn(f"{len(blocked)} host(s) had a redirect MONOMI refused to follow: {', '.join(blocked)}")
     if pr["errors"]:
         info(f"{len(pr['errors'])} host(s) didn't answer (timeouts, TLS errors, refused).")
 
@@ -1277,7 +1277,7 @@ def show_paths(results: dict) -> None:
 def lead_groups(leads: list[dict]) -> list[list[dict]]:
     """Leads in print order, with go-around-the-CDN leads about the same CDN
     hosts grouped together (v1.18). Each lead keeps its own id and data, so
-    Akashi still proves them one origin server at a time; only the terminal
+    AKASHI still proves them one origin server at a time; only the terminal
     shows them as one block, placed where the first of them would be."""
     groups, at = [], {}
     for p in leads:
@@ -1386,7 +1386,7 @@ def write_ai_report(results: dict) -> None:
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
     path = os.path.join(REPORTS_DIR, f"{domain}_{stamp}.md")
     header = (
-        f"# mønømi report: {domain}\n\n"
+        f"# MONOMI report: {domain}\n\n"
         f"*Generated {datetime.now():%Y-%m-%d %H:%M} · "
         f"sources: {', '.join(results['sources'])} · "
         f"{len(results['subdomains'])} hostnames"
@@ -1425,7 +1425,7 @@ def export_reports(results: dict, formats: list[str]) -> None:
 
 
 def save_json(results: dict, path: str) -> None:
-    """--json: save every result to a file, starting with which Monomi made it
+    """--json: save every result to a file, starting with which MONOMI made it
     ("monomi_version"), so other tools can tell what fields to expect."""
     saved = {"monomi_version": VERSION, **{k: v for k, v in results.items() if k != "monomi_version"}}
     with open(path, "w") as f:
@@ -1479,7 +1479,7 @@ def write_ip_report(results: dict) -> None:
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
     path = os.path.join(REPORTS_DIR, f"ip_{name}_{stamp}.md")
     header = (
-        f"# mønømi IP report: {', '.join(ips)}\n\n"
+        f"# MONOMI IP report: {', '.join(ips)}\n\n"
         f"*Generated {datetime.now():%Y-%m-%d %H:%M} · "
         f"sources: Tor exit list, Team Cymru ASN, reverse DNS, Shodan InternetDB · model: {model}*\n\n"
     )

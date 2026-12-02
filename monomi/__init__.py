@@ -1,7 +1,7 @@
 """
-OSLO33 / monomi - passive domain reconnaissance with AI synthesis.
+OSLO33 / MONOMI - passive domain reconnaissance with AI synthesis.
 
-This folder is the monomi package. Other tools (like Akashi) import it:
+This folder is the MONOMI package. Other tools (like AKASHI) import it:
 
     from monomi import evidence, takeover
 

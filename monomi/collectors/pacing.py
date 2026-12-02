@@ -28,7 +28,7 @@ PACING_DIR = home.data_dir("scans", ".pacing")
 
 
 def _lock_file(f) -> None:
-    """Lock the open file so other Monomi runs wait their turn. The lock is
+    """Lock the open file so other MONOMI runs wait their turn. The lock is
     released when the file closes.
 
     Pacing is best-effort: if Windows can't get the lock (another run held it
@@ -49,7 +49,7 @@ class Paced(RuntimeError):
 
 
 class Pacer:
-    """At most `limit` requests per `window` seconds, shared by every Monomi run."""
+    """At most `limit` requests per `window` seconds, shared by every MONOMI run."""
 
     def __init__(self, name: str, label: str, limit: int, window: float):
         self.name = name      # file name: scans/.pacing/<name>.json
@@ -139,7 +139,7 @@ class Pacer:
 
     def _skip_message(self, wait: float, now: float, cooling: bool = False) -> str:
         """Why a request was skipped: a cooldown the source asked for (it
-        rate-limited us), or Monomi's own limit. They need different words:
+        rate-limited us), or MONOMI's own limit. They need different words:
         "60 requests per 60 min" is wrong when only one was sent."""
         at = datetime.fromtimestamp(now + wait).strftime("%H:%M")
         if cooling:

@@ -1,12 +1,12 @@
 """
-monomi doctor: is Monomi set up right, and can it reach what it needs?
+monomi doctor: is MONOMI set up right, and can it reach what it needs?
 
     python monomi.py doctor
 
 Every check returns one or more results, each with a status:
   ok    works
   warn  a feature is weaker or off, but scans still work
-  fail  something is broken: fix it before relying on Monomi
+  fail  something is broken: fix it before relying on MONOMI
 Warnings and failures come with a one-line fix.
 Exit code 1 if anything failed, so scripts can check it.
 """
@@ -75,7 +75,7 @@ def requirement_lines(path=None):
         try:
             return importlib.metadata.requires("monomi") or []
         except importlib.metadata.PackageNotFoundError:
-            raise FileNotFoundError("monomi isn't installed and there's no requirements.txt")
+            raise FileNotFoundError("MONOMI isn't installed and there's no requirements.txt")
     with open(path or REQUIREMENTS, encoding="utf-8") as f:
         return f.read().splitlines()
 
@@ -122,7 +122,7 @@ def check_packages():
     except OSError:
         return [result("Setup", "packages", WARN,
                        "requirements.txt not found, packages not checked",
-                       "run doctor from a full copy of the Monomi repo")]
+                       "run doctor from a full copy of the MONOMI repo")]
 
     missing, old, optional_off, good = [], [], [], []
     for name, minimum in reqs:
@@ -154,7 +154,7 @@ def check_packages():
 
 
 def folders():
-    """Folders Monomi writes to: {name shown: path}."""
+    """Folders MONOMI writes to: {name shown: path}."""
     return {"scans/": saved.SCANS_DIR,
             "reports/": home.data_dir("reports"),
             "cache/": aws_ranges.CACHE_DIR}
@@ -176,7 +176,7 @@ def check_folders():
     if bad:
         return [result("Setup", "folders", FAIL,
                        f"can't write to {', '.join(bad)}",
-                       "check the Monomi folder's permissions")]
+                       "check the MONOMI folder's permissions")]
     where, why = home.where_data_lives()
     return [result("Setup", "folders", OK,
                    f"{', '.join(folders())} writable in {where} ({why})")]
@@ -584,7 +584,7 @@ def mcp_state(path, entry):
 
 
 def check_mcp():
-    """Is Monomi in the Claude app's config, pointing at this Monomi?
+    """Is MONOMI in the Claude app's config, pointing at this MONOMI?
 
     Read-only: finds the config and builds the entry the same way
     mcp setup does, so the two always agree. Nothing is written.
@@ -596,7 +596,7 @@ def check_mcp():
                        "python monomi.py mcp setup --print, then add it by hand")]
     if not found:
         return [result(MCP, "mcp", WARN,
-                       "Monomi isn't set up in the Claude app", SETUP_FIX)]
+                       "MONOMI isn't set up in the Claude app", SETUP_FIX)]
 
     entry = mcp_setup.server_entry()
     states = {path: mcp_state(path, entry) for path in found}
@@ -605,7 +605,7 @@ def check_mcp():
     if state == "ok":
         many = f" ({len(found)} config files)" if len(found) > 1 else ""
         return [result(MCP, "mcp", OK,
-                       f"Claude app config points at this Monomi{many}")]
+                       f"Claude app config points at this MONOMI{many}")]
     if state == "unreadable":
         return [result(MCP, "mcp", WARN,
                        f"can't read the Claude app config ({path})",
@@ -616,10 +616,10 @@ def check_mcp():
                        f"fix or move that file, then run {SETUP_FIX}")]
     if state == "different":
         return [result(MCP, "mcp", WARN,
-                       f"Claude app config points at a different Monomi{where}",
+                       f"Claude app config points at a different MONOMI{where}",
                        SETUP_FIX)]
     return [result(MCP, "mcp", WARN,
-                   f"Monomi isn't set up in the Claude app{where}", SETUP_FIX)]
+                   f"MONOMI isn't set up in the Claude app{where}", SETUP_FIX)]
 
 
 def legacy_configs(found):
@@ -769,7 +769,7 @@ def check_settings():
 # ---------- 6. Other MCP clients (v1.13): Codex, OpenCode, Hermes ----------
 
 def client_state(client, path):
-    """(state, Monomi's entry or None) for one client config file. States:
+    """(state, MONOMI's entry or None) for one client config file. States:
     ok, different, missing, comments (OpenCode JSONC: can't look inside),
     broken, unreadable. Like mcp_state, the rate and old v1.19 flags don't
     make the entry "different": they're reported on their own."""
@@ -797,7 +797,7 @@ def client_active(entry):
 
 
 def check_clients():
-    """Monomi in every other MCP client that has a config file on this machine.
+    """MONOMI in every other MCP client that has a config file on this machine.
 
     A client with no config file is listed once on an OK line, never warned
     about: most people don't use every client. Read-only, like check_mcp.
@@ -815,19 +815,19 @@ def check_clients():
             if state == "ok":
                 status, words = client_active(entry)
                 out.append(result(MCP, key, status,
-                                  f"{client.label} config points at this Monomi, {words} ({path})",
+                                  f"{client.label} config points at this MONOMI, {words} ({path})",
                                   f"{fix}, to remove them" if status == WARN else None))
             elif state == "missing":
                 out.append(result(MCP, key, OK,
-                                  f"{client.label} is set up on this machine, Monomi isn't in it "
+                                  f"{client.label} is set up on this machine, MONOMI isn't in it "
                                   f"({path}); to add it: {fix}"))
             elif state == "comments":
                 out.append(result(MCP, key, OK,
                                   f"{client.label} config has comments, so doctor can't check "
-                                  f"Monomi's entry in it ({path})"))
+                                  f"MONOMI's entry in it ({path})"))
             elif state == "different":
                 out.append(result(MCP, key, WARN,
-                                  f"{client.label} config points at a different Monomi ({path})", fix))
+                                  f"{client.label} config points at a different MONOMI ({path})", fix))
             elif state == "broken":
                 out.append(result(MCP, key, WARN,
                                   f"{client.label} config can't be read ({path})",
@@ -871,9 +871,9 @@ def key_file_result(path=None, environ=None, old=None):
     missing = [n for n in in_terminal if n not in found]
     if missing:
         return result(MCP, "key file", WARN,
-                      f"{path} has {', '.join(used) or 'none of the keys Monomi uses'}; "
+                      f"{path} has {', '.join(used) or 'none of the keys MONOMI uses'}; "
                       f"{', '.join(missing)} is only in this terminal", fix)
-    return result(MCP, "key file", OK, f"{path}: {', '.join(used) or 'no keys Monomi uses'} (private)")
+    return result(MCP, "key file", OK, f"{path}: {', '.join(used) or 'no keys MONOMI uses'} (private)")
 
 
 CHECKS = [check_python, check_packages, check_folders, check_api_key,
@@ -933,7 +933,7 @@ def show(results):
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="monomi.py doctor",
-        description="check Monomi's setup and what it can reach")
+        description="check MONOMI's setup and what it can reach")
     parser.add_argument("--no-color", action="store_true",
                         help="plain output (also respects NO_COLOR)")
     args = parser.parse_args(argv)

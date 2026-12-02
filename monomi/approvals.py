@@ -40,7 +40,7 @@ win (O_EXCL), so two MCP servers can't both run the same approval.
 
 Since v1.21 the record keeping, the typed yes and the single-use claim
 live in approvalcore.py, shared with the rest of the OSLO33 suite. This
-module keeps what is Monomi's own: which tools are active, what each may
+module keeps what is MONOMI's own: which tools are active, what each may
 send (TOOLS), the plan shown before the yes, and the pinned-file check.
 
 Honest limit: an agent with a shell on this machine can fake a terminal.
@@ -228,5 +228,5 @@ def main(argv=None) -> int:
     try:
         return approve(args.rid, args.scope, args.research)
     except ApprovalError as e:
-        print(f"monomi: {e}. Nothing will be sent.", file=sys.stderr)
+        print(f"MONOMI: {e}. Nothing will be sent.", file=sys.stderr)
         return 2

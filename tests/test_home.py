@@ -1,4 +1,4 @@
-"""Where Monomi keeps its data (monomi/home.py).
+"""Where MONOMI keeps its data (monomi/home.py).
 
 data_home(): MONOMI_HOME if set, else the repo folder when running from one,
 else ~/.monomi. The tests that matter most run a fresh Python in a subprocess:
@@ -59,7 +59,7 @@ def assert_all_under(seen, data):
 
 def test_repo_copy_keeps_data_where_it_always_was(tmp_path):
     seen = paths_seen(REPO, tmp_path, tmp_path / "home")
-    assert seen["where"] == [REPO, "running from the Monomi repo folder"]
+    assert seen["where"] == [REPO, "running from the MONOMI repo folder"]
     assert_all_under(seen, REPO)
     # The Claude config keeps pointing at the root wrapper, so old configs still match
     assert seen["server_args"] == [os.path.join(REPO, "mcp_server.py")]
@@ -125,7 +125,7 @@ def test_monomi_home_understands_tilde(tmp_path, monkeypatch):
 
 def test_blank_monomi_home_is_ignored(monkeypatch):
     monkeypatch.setenv(home.ENV_VAR, "   ")
-    assert home.where_data_lives() == (REPO, "running from the Monomi repo folder")
+    assert home.where_data_lives() == (REPO, "running from the MONOMI repo folder")
 
 
 def test_only_monomis_own_pyproject_counts(tmp_path):
@@ -194,7 +194,7 @@ def test_hosts_file_fence_follows_monomi_home(tmp_path):
     assert out.returncode == 0, out.stderr
     result = json.loads(out.stdout)
     assert result["inside"] == ["a.lab.test\n"]
-    assert result["outside"].startswith("refused: hosts_file must be inside Monomi's scans folder")
+    assert result["outside"].startswith("refused: hosts_file must be inside MONOMI's scans folder")
     assert str(data / "scans") in result["outside"]
 
 

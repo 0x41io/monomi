@@ -1,16 +1,16 @@
 """Load subfinder's output as an extra source of hostnames.
 
 subfinder (ProjectDiscovery) asks dozens of passive sources for subdomains.
-Monomi doesn't run it: you run subfinder yourself and pass its output file,
-so Monomi stays passive and has nothing extra to install. Every host still
-goes through Monomi's own checks (DNS, the validation gate).
+MONOMI doesn't run it: you run subfinder yourself and pass its output file,
+so MONOMI stays passive and has nothing extra to install. Every host still
+goes through MONOMI's own checks (DNS, the validation gate).
 
 Formats read, one host per line:
   plain text   a.example.com                       (subfinder -o FILE)
   JSON lines   {"host": "a.example.com", "source": "crtsh", ...}   (-oJ)
                with "sources": [...] instead when run with -cs
   host,ip      a.example.com,192.0.2.1             (-oI); the IP is ignored:
-               Monomi looks hosts up itself
+               MONOMI looks hosts up itself
 """
 
 import json
@@ -86,7 +86,7 @@ def load(path: str, domain: str) -> dict:
 
 
 def to_source(loaded: dict, path: str) -> dict:
-    """The import as a Monomi source record, like the ones collectors return.
+    """The import as a MONOMI source record, like the ones collectors return.
 
     collected_at is when subfinder wrote the file, not now: the hostnames are
     as old as that run. imported_at marks it as another tool's data.

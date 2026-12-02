@@ -1,5 +1,5 @@
 """
---rate: a cap on how many ACTIVE requests Monomi sends per second.
+--rate: a cap on how many ACTIVE requests MONOMI sends per second.
 
 Program rules are getting specific ("automated tooling max 1 request per
 second"), and the active checks run several hosts in parallel threads. So

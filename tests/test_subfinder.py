@@ -133,7 +133,7 @@ def test_mcp_adds_the_subfinder_source(scans):
 
 
 @pytest.mark.parametrize("path, says", [
-    ("../../etc/passwd.txt", "must be inside Monomi's scans folder"),
+    ("../../etc/passwd.txt", "must be inside MONOMI's scans folder"),
     ("lab.csv", "must be a .txt or .json or .jsonl file"),
     ("missing.txt", "not found"),
 ])

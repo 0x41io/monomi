@@ -710,7 +710,7 @@ def test_run_probe_flags_blocked_redirects_and_mislabeled_json(monkeypatch, tmp_
     out = capsys.readouterr().out
     assert "redirect leaves scope, not followed: https://evil.test/" in out
     assert "body is JSON but labeled text/html" in out
-    assert "1 host(s) had a redirect Monomi refused to follow: www.example.test" in out
+    assert "1 host(s) had a redirect MONOMI refused to follow: www.example.test" in out
 
 
 def test_run_probe_cleans_target_text_before_printing(monkeypatch, capsys, active_log):

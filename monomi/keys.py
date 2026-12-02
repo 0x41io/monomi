@@ -1,5 +1,5 @@
 """
-API keys for Monomi's MCP server.
+API keys for MONOMI's MCP server.
 
 The Claude app starts the MCP server without reading ~/.bashrc, so a key set
 there never reaches it, and the OTX source quietly falls back to its saved
@@ -13,9 +13,9 @@ more: when only the old file exists, the startup notes and `doctor` say so and
 give the one command that moves it (move_cmd()). Keys are never copied for you.
 
 Rules:
-- Monomi loads only the keys it uses (USED). The file may also hold keys
-  other OSLO33 tools use (SUITE, e.g. NVD_API_KEY for kaidoku): those are
-  left alone, never loaded here and never dropped when Monomi rewrites the
+- MONOMI loads only the keys it uses (USED). The file may also hold keys
+  other OSLO33 tools use (SUITE, e.g. NVD_API_KEY for KAIDOKU): those are
+  left alone, never loaded here and never dropped when MONOMI rewrites the
   file. Any other name is ignored with a note. No ANTHROPIC_API_KEY on
   purpose: nothing over MCP uses AI.
 - The file is refused unless only you can read it (a real file, owned by
@@ -93,7 +93,7 @@ def read(path: str) -> tuple[dict, list]:
 
 
 def load(path: str | None = None, environ=None, old: str | None = None) -> list:
-    """Put the keys Monomi uses into the environment, so every tool call sees
+    """Put the keys MONOMI uses into the environment, so every tool call sees
     them. Returns lines for the server's startup message: names only.
     `old` is the pre-rename file to look for (default: the real one, only
     when path is the default too)."""
@@ -126,7 +126,7 @@ def load(path: str | None = None, environ=None, old: str | None = None) -> list:
 
 
 def write_from_env(path: str | None = None, environ=None, ask=input, out=print) -> int:
-    """`monomi.py mcp keys`: write the keys Monomi uses, as set in this
+    """`monomi.py mcp keys`: write the keys MONOMI uses, as set in this
     terminal, to the shared key file, readable only by you. Keeps the other
     tools' keys already in it. Shows names, never values; asks first."""
     path = path or keys_path()
