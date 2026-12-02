@@ -1,5 +1,5 @@
 """
-Monomi MCP server: lets AI agents (Claude Desktop, Claude Code, etc.)
+MONOMI MCP server: lets AI agents (Claude Desktop, Claude Code, etc.)
 run MONOMI's passive checks as tools.
 
 Run it with:  python mcp_server.py
@@ -7,7 +7,7 @@ It talks over stdin/stdout, so it prints nothing and waits for an agent.
 
 Active tools (they send requests to the target's own servers) never run
 on an agent's say-so. Since v1.20 they only record what the agent asked
-for and return an approval id; the person running Monomi approves it at a
+for and return an approval id; the person running MONOMI approves it at a
 real terminal (`python monomi.py approve ID --scope FILE`, typed yes), and
 active_run(id) then runs it once. No tool can supply a scope file, a
 research file or a yes. Every active request is written to scans/active.log.
@@ -396,8 +396,8 @@ def pick_hosts(hostnames: list[str] | None, hosts_file: str | None,
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
 def ping(name: str = "world") -> str:
-    """Say hello. Used to check that the Monomi MCP server is connected."""
-    return f"hello {name}, monomi MCP server is running"
+    """Say hello. Used to check that the MONOMI MCP server is connected."""
+    return f"hello {name}, MONOMI MCP server is running"
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
@@ -863,7 +863,7 @@ def fingerprint_hosts(hostnames: list[str] | None = None, hosts_file: str | None
     """ACTIVE, needs a person's approval: asks to send one normal homepage
     request (https://host/) to each host, the same request a browser makes.
     This call sends NOTHING and looks nothing up: it returns an
-    "approval_id". The person running Monomi approves it in a terminal
+    "approval_id". The person running MONOMI approves it in a terminal
     (`python monomi.py approve ID --scope FILE`), where they choose the
     scope file, see every request and type yes; hosts outside their scope
     are dropped and get no DNS lookup and no request. Then call active_run
@@ -979,7 +979,7 @@ def check_exposed_files(hostnames: list[str] | None = None, hosts_file: str | No
     """ACTIVE, needs a person's approval: asks to look for developer files a
     host serves to anyone: an API spec (OpenAPI/Swagger) or a JavaScript
     source map. This call sends NOTHING and looks nothing up: it returns an
-    "approval_id". The person running Monomi approves it in a terminal
+    "approval_id". The person running MONOMI approves it in a terminal
     (`python monomi.py approve ID --scope FILE`), where they choose the
     scope file, see the requests and type yes; hosts outside their scope
     are dropped and get no DNS lookup and no request. Then call active_run
@@ -1090,7 +1090,7 @@ def probe_hosts(hostnames: list[str] | None = None, hosts_file: str | None = Non
     (https://host/) the way a browser does, following its redirects, to
     learn where it really lands and what the page is. This call sends
     NOTHING and looks nothing up: it returns an "approval_id". The person
-    running Monomi approves it in a terminal (`python monomi.py approve ID
+    running MONOMI approves it in a terminal (`python monomi.py approve ID
     --scope FILE`), where they choose the scope file, see the requests and
     type yes; hosts outside their scope are dropped and get no DNS lookup
     and no request. Then call active_run with the approval_id to run it once
@@ -1206,7 +1206,7 @@ def discover_content(hostnames: list[str] | None = None, hosts_file: str | None 
     keys and credential files, backups and database dumps, debug and status
     pages (phpinfo, server-status, Spring actuator, heap dumps), and admin
     or internal paths. This call sends NOTHING and looks nothing up: it
-    returns an "approval_id". The person running Monomi approves it in a
+    returns an "approval_id". The person running MONOMI approves it in a
     terminal (`python monomi.py approve ID --scope FILE`), where they see
     the whole list and type yes; hosts outside their scope are dropped.
     Then call active_run with the approval_id: it STARTS a background job
@@ -1475,7 +1475,7 @@ RUNNERS = {"fingerprint_hosts": run_fingerprint, "check_exposed_files": run_expo
     openWorldHint=True))
 def active_run(approval_id: str, detail: str = "summary", already_ran: list[str] | None = None) -> dict:
     """ACTIVE: runs an active check (fingerprint_hosts, check_exposed_files,
-    probe_hosts or discover_content) that the person running Monomi approved
+    probe_hosts or discover_content) that the person running MONOMI approved
     in a terminal, once. discover_content takes minutes, so for it this
     STARTS a background job and returns its job_id at once: follow it with
     active_status. Pass only
@@ -1545,7 +1545,7 @@ def investigate_ip(ips: list[str]) -> dict:
 
 
 def main(argv=None) -> None:
-    parser = argparse.ArgumentParser(description="Monomi MCP server (talks over stdin/stdout)")
+    parser = argparse.ArgumentParser(description="MONOMI MCP server (talks over stdin/stdout)")
     parser.add_argument("--rate", metavar="N",
                         help=f"active requests per second, in total (default {rate.SCOPED_DEFAULT:g})")
     # v1.19 config flags: accepted and ignored, so an old config still starts
@@ -1557,18 +1557,18 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     load_settings(args.rate)
     # stderr, never stdout: stdout carries the MCP messages
-    print(f"monomi MCP server: active checks need a terminal approval (monomi.py approve); "
+    print(f"MONOMI MCP server: active checks need a terminal approval (monomi.py approve); "
           f"{settings_status()}", file=sys.stderr)
     old = [f for f in LEGACY_FLAGS if getattr(args, f.lstrip("-").replace("-", "_"))]
     if old:
-        print(f"monomi MCP server: ignoring {', '.join(old)} (not used since v1.20: the scope and "
+        print(f"MONOMI MCP server: ignoring {', '.join(old)} (not used since v1.20: the scope and "
               "research files come with each approval). Run `python monomi.py mcp setup` to "
               "remove them from the config.", file=sys.stderr)
     # API keys from the suite's key file (~/.config/oslo33/keys.env): the Claude
     # app doesn't read ~/.bashrc. Names only, never values, and on stderr.
     from monomi import keys
     for line in keys.load():
-        print(f"monomi MCP server: {line}", file=sys.stderr)
+        print(f"MONOMI MCP server: {line}", file=sys.stderr)
     mcp.run()
 
 

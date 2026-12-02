@@ -423,7 +423,7 @@ def load_scan(path: str) -> dict:
     if not isinstance(results, dict) or results.get("mode") == "investigate_ip":
         raise ValueError("only domain scans can be exported, not --investigate-ip results")
     if "target" not in results or "subdomains" not in results:
-        raise ValueError("this doesn't look like a Monomi --json scan")
+        raise ValueError("this doesn't look like a monomi --json scan")
     if "evidence" not in results or "paths" not in results:
         results["evidence"] = evidence.build_evidence(results)
         results["paths"] = paths.build_paths(results, results["evidence"])

@@ -82,9 +82,9 @@ git clone https://github.com/OSLO-33/monomi.git
 cd monomi
 python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -e .                # installs the requirements and Monomi itself
+pip install -e .                # installs the requirements and MONOMI itself
 python monomi.py doctor         # check the setup
-python monomi.py mcp setup      # optional: add Monomi to the Claude app
+python monomi.py mcp setup      # optional: add MONOMI to the Claude app
 ```
 
 ### Installing on Windows
@@ -99,7 +99,7 @@ python -m venv venv
 venv\Scripts\Activate.ps1
 pip install -e .
 python monomi.py doctor         # check the setup
-python monomi.py mcp setup      # optional: add Monomi to the Claude app
+python monomi.py mcp setup      # optional: add MONOMI to the Claude app
 ```
 
 If something goes wrong:
@@ -217,7 +217,7 @@ Sources
   [+] Tor exit list reachable (for --investigate-ip)
 
 MCP
-  [+] Claude app config points at this Monomi
+  [+] Claude app config points at this MONOMI
 
 14 ok · 1 warning · 0 problems: ready to scan
 ```
@@ -278,11 +278,11 @@ python monomi.py example.com --takeover
 # Also check hostnames you already know (one per line), e.g. ones certificate logs miss
 python monomi.py example.com --takeover --hosts known-hosts.txt
 
-# Add subfinder's results (run subfinder first; Monomi never runs it)
+# Add subfinder's results (run subfinder first; MONOMI never runs it)
 subfinder -d example.com -silent -oJ -o example-subfinder.json
 python monomi.py example.com --takeover --subfinder example-subfinder.json
 
-# Add BBOT's results (run BBOT first, passive and quiet; Monomi never runs it)
+# Add BBOT's results (run BBOT first, passive and quiet; MONOMI never runs it)
 bbot -t example.com -f subdomain-enum -rf passive -ef loud -om json -n example -y
 python monomi.py example.com --takeover --bbot ~/.bbot/scans/example/output.json
 
@@ -502,7 +502,7 @@ Certificate Transparency (CT) is a public log of every TLS certificate issued by
 monomi/                     # the repo
 ├── monomi.py               # runs the CLI: python monomi.py example.com (a wrapper for monomi/cli.py)
 ├── mcp_server.py           # starts the MCP server; the Claude app config points here (wrapper)
-├── pyproject.toml          # makes Monomi installable: pip install -e .
+├── pyproject.toml          # makes MONOMI installable: pip install -e .
 ├── monomi/                 # the monomi package: all the code
 │   ├── __init__.py         # package marker, monomi.__version__
 │   ├── __main__.py         # python -m monomi
@@ -522,11 +522,11 @@ monomi/                     # the repo
 │   ├── approvalcore.py     # approvals core shared by the OSLO33 suite (records, typed yes, single-use claim)
 │   ├── approvals.py        # terminal approvals for active MCP checks (monomi.py approve)
 │   ├── keys.py             # API keys for the MCP server from ~/.config/oslo33/keys.env (monomi.py mcp keys)
-│   ├── mcp_setup.py        # adds Monomi to an MCP client's config: Claude, Codex, OpenCode, Hermes (monomi.py mcp setup)
+│   ├── mcp_setup.py        # adds MONOMI to an MCP client's config: Claude, Codex, OpenCode, Hermes (monomi.py mcp setup)
 │   ├── scope.py            # scope file for active checks: parse, match, hash pinning
 │   ├── activelog.py        # scans/active.log: every active request and refusal
 │   ├── rate.py             # --rate: one shared limiter for active requests
-│   ├── research.py         # --research: the identifying header file (Akashi imports it)
+│   ├── research.py         # --research: the identifying header file (AKASHI imports it)
 │   ├── emailauth.py        # email spoofing check: SPF, DMARC, DKIM + verdict (--email)
 │   ├── takeover.py         # dangling CNAME / subdomain takeover check (--takeover)
 │   ├── threatintel.py      # IP threat-intel: Tor list, ASN, reverse DNS, Shodan, labels (--investigate-ip)
@@ -685,6 +685,7 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 - [x] v1.32.2: subdomain.center's keyless sample is marked `sampled` as well as `partial`. History still treats it as partial (hosts never marked gone), but it's incomplete by design on every big domain, not because something failed, so tools that warn about cut-short sources can tell the two apart: 0x41's vet coverage notes the sample without calling every big vet partial. Also in MCP `find_subdomains`' sources
 - [x] v1.33.0: the suite is now OSLO33 (code name 0x33), and the `0x41` command is `s33k`. The repo moved to [github.com/OSLO-33/monomi](https://github.com/OSLO-33/monomi) (old links redirect). The shared key file moved to `~/.config/oslo33/keys.env`: the old `~/.config/0x41/` is never read, and when only it exists the MCP server's startup notes and `doctor` name it with the one command that moves it (`mv ~/.config/0x41 ~/.config/oslo33`). The banner reads `by Øx33`, the User-Agent `oslo33-monomi/...`, and the AI reports are written as OSLO33. Scans, findings, MCP tools and every contract field are unchanged
 - [x] v1.33.1: the tool names are written MONOMI, AKASHI and KAIDOKU in the docs, reports, terminal output and AI text (no more mønømi / ʌkʌshi / kαidøku), and the banner reads `by OSLO-33`. Commands, package names, MCP tool names, config entries and every contract field are unchanged; only display text moved (the takeover golden file's wording too)
+- [x] v1.33.2: the rest of the names v1.33.1 missed: "MONOMI MCP server" (the ping reply, the startup lines, the tool descriptions Claude reads), "the person running MONOMI approves..." and a few README examples. Display text only
 
 **Next**
 - [ ] ffuf as an optional `--content` backend, for big wordlists on targets that allow a high rate: keeping MONOMI's scope check, request log and per-host cap in front of it

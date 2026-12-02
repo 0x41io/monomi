@@ -36,7 +36,7 @@ def test_mcp_wrapper_runs_from_another_folder(tmp_path):
     # The Claude app starts the server by this file's full path, from its own folder
     out = run([os.path.join(REPO, "mcp_server.py"), "--help"], cwd=tmp_path)
     assert out.returncode == 0, out.stderr
-    assert "Monomi MCP server" in out.stdout
+    assert "MONOMI MCP server" in out.stdout
 
 
 def test_package_wins_over_the_root_file():

@@ -341,7 +341,7 @@ def split(scope, hosts) -> tuple[list[str], list[dict]]:
 
 
 NO_SCOPE = ("no scope file is approved, so active checks refuse every host. "
-            "The person running Monomi approves each active check with a scope file: "
+            "The person running MONOMI approves each active check with a scope file: "
             "`python monomi.py approve ID --scope FILE` (and types yes)")
 
 
