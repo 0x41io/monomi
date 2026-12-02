@@ -20,7 +20,7 @@ from monomi.collectors import anubis, certspotter, crtsh, crtsh_db, hackertarget
 from monomi.common import VERSION, is_hostname, now_utc
 from monomi.importers import bbot, spiderfoot, subfinder
 from monomi import (activelog, content, doctor, emailauth, enrich, evidence, expand, exposed, fingerprint, gate,
-                    history, home, internetdb, mcp_setup, paths, probe, rate, report, research,
+                    history, home, internetdb, llm, mcp_setup, paths, probe, rate, report, research,
                     scope, suggest, takeover, threatintel, ui)
 from monomi.ui import fail, good, info, warn
 
@@ -70,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", metavar="FILE", help="save raw results to a JSON file")
     parser.add_argument("--export", type=report.parse_formats, metavar="FORMATS",
                         help="save the report as files: all, or any of md,html,csv (e.g. --export html,csv)")
-    parser.add_argument("--ai", action="store_true", help="have Claude write a summary report (needs ANTHROPIC_API_KEY)")
+    parser.add_argument("--ai", action="store_true", help="have AI write a summary report: Claude (needs ANTHROPIC_API_KEY), or any OpenAI-compatible model with O33_AI_URL and O33_AI_MODEL")
     parser.add_argument("--enrich", action="store_true", help="resolve hosts to IPs and look up hosting provider/ASN (sends DNS queries)")
     parser.add_argument("--no-expand", action="store_true",
                         help="with --enrich, don't look for more hosts through parent names and "
@@ -1369,9 +1369,9 @@ def show_next_checks(results: dict, cves_saved: bool = False) -> None:
 
 
 def write_ai_report(results: dict) -> None:
-    """--ai: have Claude write the report, save it to reports/, and show it in the terminal."""
+    """--ai: have the AI write the report, save it to reports/, and show it in the terminal."""
     print()
-    info("Asking Claude to analyze the results...")
+    info(f"Asking {ui.safe(llm.ai_name())} to analyze the results...")
     try:
         from monomi import analysis  # only loaded with --ai, so plain scans don't need the anthropic package
         summary, model = analysis.summarize(results)
@@ -1461,9 +1461,9 @@ def show_investigation(r: dict) -> None:
 
 
 def write_ip_report(results: dict) -> None:
-    """--investigate-ip --ai: Claude's verdict, saved to reports/ and shown in the terminal."""
+    """--investigate-ip --ai: the AI's verdict, saved to reports/ and shown in the terminal."""
     print()
-    info("Asking Claude for a verdict...")
+    info(f"Asking {ui.safe(llm.ai_name())} for a verdict...")
     try:
         from monomi import analysis  # only loaded with --ai
         verdict, model = analysis.ip_verdict(results)

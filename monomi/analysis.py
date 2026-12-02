@@ -2,7 +2,9 @@
 AI synthesis layer: turns raw recon data into a plain-English summary.
 
 This is the OSLO-33 difference: other tools dump lists, this one explains them.
-Requires an Anthropic API key in the ANTHROPIC_API_KEY environment variable.
+Claude by default (ANTHROPIC_API_KEY). With O33_AI_URL set, any
+OpenAI-compatible endpoint instead (v1.34.0, see llm.py). Either way the
+prompt and the data are the same, and code has already decided the findings.
 """
 
 import json
@@ -251,16 +253,44 @@ def pick_model(client) -> str:
     return models[0]
 
 
-def summarize(results: dict) -> tuple[str, str]:
-    """Send recon results to Claude. Returns (markdown_summary, model_used)."""
+CUT_OFF_NOTE = "\n\n> **Note:** this report hit the length limit and was cut off."
+
+
+def ask(system: str, user: str, max_tokens: int) -> tuple[str, str]:
+    """One question to the AI. Returns (text, model_used).
+
+    O33_AI_URL set: that OpenAI-compatible endpoint (llm.py). Otherwise
+    Claude, exactly as before v1.34.0.
+    """
+    from monomi import llm
+    if llm.configured():
+        text, model, cut_off = llm.complete(system, user, max_tokens)
+    else:
+        text, model, cut_off = ask_claude(system, user, max_tokens)
+    return (text + CUT_OFF_NOTE if cut_off else text), model
+
+
+def ask_claude(system: str, user: str, max_tokens: int) -> tuple[str, str, bool]:
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise RuntimeError("ANTHROPIC_API_KEY is not set (see README step for the API key).")
+        raise RuntimeError("ANTHROPIC_API_KEY is not set (see README step for the API key), "
+                           "or set O33_AI_URL and O33_AI_MODEL to use another model.")
 
     import anthropic  # imported here so scans without --ai don't need it
 
     client = anthropic.Anthropic()
     model = pick_model(client)
+    msg = client.messages.create(
+        model=model,
+        max_tokens=max_tokens,
+        system=system,
+        messages=[{"role": "user", "content": user}],
+    )
+    text = "".join(block.text for block in msg.content if block.type == "text")
+    return text, model, msg.stop_reason == "max_tokens"
 
+
+def summarize(results: dict) -> tuple[str, str]:
+    """Send recon results to the AI. Returns (markdown_summary, model_used)."""
     hosts = results.get("subdomains", [])
     payload = {
         "target": results["target"],
@@ -333,19 +363,7 @@ def summarize(results: dict) -> tuple[str, str]:
     ]
     payload["evidence_truncated"] = len(ev) > MAX_EVIDENCE
     payload["attack_paths"] = results.get("paths", {"paths": [], "leads": [], "fix_first": None, "more": 0, "more_leads": 0})
-    msg = client.messages.create(
-        model=model,
-        max_tokens=8000,
-        system=SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": "Recon data (JSON):\n```json\n" + json.dumps(payload, indent=2) + "\n```",
-        }],
-    )
-    text = "".join(block.text for block in msg.content if block.type == "text")
-    if msg.stop_reason == "max_tokens":
-        text += "\n\n> **Note:** this report hit the length limit and was cut off."
-    return text, model
+    return ask(SYSTEM_PROMPT, "Recon data (JSON):\n```json\n" + json.dumps(payload, indent=2) + "\n```", 8000)
 
 
 # --- IP threat-intel verdict (--investigate-ip --ai) ---
@@ -451,24 +469,6 @@ def ip_payload(results: dict) -> dict:
 
 
 def ip_verdict(results: dict) -> tuple[str, str]:
-    """Send --investigate-ip results to Claude. Returns (markdown_verdict, model_used)."""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise RuntimeError("ANTHROPIC_API_KEY is not set (see README step for the API key).")
-
-    import anthropic  # imported here so runs without --ai don't need it
-
-    client = anthropic.Anthropic()
-    model = pick_model(client)
-    msg = client.messages.create(
-        model=model,
-        max_tokens=4000,
-        system=IP_SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": "IP data (JSON):\n```json\n" + json.dumps(ip_payload(results), indent=2) + "\n```",
-        }],
-    )
-    text = "".join(block.text for block in msg.content if block.type == "text")
-    if msg.stop_reason == "max_tokens":
-        text += "\n\n> **Note:** this report hit the length limit and was cut off."
-    return text, model
+    """Send --investigate-ip results to the AI. Returns (markdown_verdict, model_used)."""
+    return ask(IP_SYSTEM_PROMPT,
+               "IP data (JSON):\n```json\n" + json.dumps(ip_payload(results), indent=2) + "\n```", 4000)

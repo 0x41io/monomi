@@ -26,7 +26,7 @@ from datetime import datetime
 
 import requests
 
-from monomi import (activelog, approvals, aws_ranges, dnscheck, home, internetdb, keys, mcp_setup, rate,
+from monomi import (activelog, approvals, aws_ranges, dnscheck, home, internetdb, keys, llm, mcp_setup, rate,
                     threatintel, ui)
 from monomi.collectors import certspotter, crtsh, crtsh_db, otx, pacing, saved
 from monomi.common import USER_AGENT
@@ -147,6 +147,8 @@ def check_packages():
         out.append(result("Setup", "packages", OK,
                           "packages: " + ", ".join(good)))
     for name in optional_off:
+        if name == "anthropic" and llm.configured():
+            continue   # --ai goes to O33_AI_URL, which doesn't need it
         out.append(result("Setup", name, WARN,
                           f"{name} not installed, so {OPTIONAL[name]}",
                           PIP_FIX))
@@ -193,6 +195,8 @@ def describe_key(key):
 
 
 def check_api_key():
+    if llm.configured():
+        return check_ai_endpoint()   # --ai goes there, so no Claude key is needed
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         return [result(API, "api key", WARN,
@@ -253,6 +257,34 @@ def check_api_access():
     source = " (from $CLAUDE_MODEL)" if chosen else ""
     return [result(API, "key accepted", OK,
                    f"key accepted · --ai would use {model}{source}")]
+
+
+AI_ENDPOINT = "AI endpoint"
+
+
+def check_ai_endpoint(environ=None):
+    """O33_AI_URL is set (v1.34.0): is it allowed, is a model named, does it answer?
+    Lists the endpoint's models only: no scan data is sent."""
+    env = os.environ if environ is None else environ
+    try:
+        base, model, key = llm.settings(env)
+    except llm.AIError as e:
+        return [result(AI_ENDPOINT, "settings", FAIL, str(e),
+                       "fix O33_AI_URL / O33_AI_MODEL in ~/.bashrc, or unset O33_AI_URL to use Claude")]
+    label = llm.model_label(model, base)
+    first = result(AI_ENDPOINT, "settings", OK,
+                   f"--ai uses {label}" + (" (with O33_AI_KEY)" if key else ""))
+    try:
+        models = llm.list_models(env, timeout=TIMEOUT)
+    except llm.AIError as e:
+        return [first, result(AI_ENDPOINT, "answers", WARN, f"{e}, so it wasn't checked",
+                              "start the model server, or check O33_AI_URL")]
+    if models and model not in models:
+        return [first, result(AI_ENDPOINT, "answers", WARN,
+                              f"the endpoint answers, but {model} isn't in its model list",
+                              "check O33_AI_MODEL's spelling (or pull the model first)")]
+    return [first, result(AI_ENDPOINT, "answers", OK, f"{llm.where(base)} answers and lists {model}"
+                          if models else f"{llm.where(base)} answers")]
 
 
 # ---------- 3. DNS ----------

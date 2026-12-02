@@ -165,6 +165,24 @@ By default the tool uses the newest Claude Sonnet model available to your key. T
 export CLAUDE_MODEL="model-id-here"
 ```
 
+### Another model (any OpenAI-compatible endpoint, v1.34.0)
+
+Claude is the default, but `--ai` can use any model that speaks the OpenAI chat API instead: a local one (Ollama, LM Studio, llama.cpp's server, vLLM) or a hosted one (Venice, OpenRouter, ...). Three settings, shared by the OSLO-33 suite:
+
+```bash
+export O33_AI_URL="http://localhost:11434/v1"   # the API's base URL (this one is Ollama's)
+export O33_AI_MODEL="llama3.1:70b"              # required: the model to ask
+export O33_AI_KEY="your-key-here"               # only if the service needs a key
+```
+
+With `O33_AI_URL` set, `--ai` sends the same prompt and the same data to that endpoint, and no Claude key is needed. Unset it to go back to Claude. The report header names where it ran (`model: llama3.1:70b via localhost:11434`), and `python monomi.py doctor` checks the settings and that the endpoint lists your model.
+
+The rules, since a scan's hostnames and CVEs go to this endpoint:
+- **Plain `http://` only to this machine** (`localhost`, `127.0.0.1`, `::1`). Anything else must be `https://`, or nothing is sent.
+- **The key goes only in the request header**: never in the URL, the terminal, a report or an error message. A URL with `user:password@` or a `?query` is refused.
+- **Redirects are refused**, so the request can't be passed on somewhere you didn't point it.
+- **Code still decides every finding.** The model only writes them up, at a low temperature. A smaller model may write a weaker report and cite evidence less reliably; the evidence list under each report is built by code either way.
+
 ### OTX key (recommended)
 
 AlienVault OTX answers without a key, but keyless requests were rate-limited on the first try in testing. A free key raises the limit:
@@ -187,7 +205,7 @@ python monomi.py doctor
 
 It checks, in about 10 seconds:
 - **Setup:** the Python version, every package in `requirements.txt` (installed and new enough), and that `scans/`, `reports/` and `cache/` can be written to (and which folder holds them, see [Where MONOMI keeps its data](#where-monomi-keeps-its-data))
-- **Claude API:** whether `ANTHROPIC_API_KEY` is set (only its first 7 characters are ever shown), whether the API accepts it (one free call that lists models, no tokens used), and which model `--ai` would use
+- **Claude API:** whether `ANTHROPIC_API_KEY` is set (only its first 7 characters are ever shown), whether the API accepts it (one free call that lists models, no tokens used), and which model `--ai` would use. With `O33_AI_URL` set, **AI endpoint** instead: whether the URL is allowed, a model is named, and the endpoint answers and lists that model (no scan data sent)
 - **DNS:** system DNS and public DNS on port 53, and DNS-over-HTTPS (Cloudflare and Google). A VPN's DNS can drop lookups under load, and doctor says so when port 53 fails
 - **Sources:** crt.sh (website and database), Cert Spotter (how much of the free hourly quota is used, or when a cooldown ends), AlienVault OTX (and whether `OTX_API_KEY` is set), Shodan InternetDB, Amazon's IP range list and the Tor exit list
 - **MCP:** whether the Claude desktop app's config has MONOMI in it and points at this copy of MONOMI (read-only; `python monomi.py mcp setup` fixes it), the API key file the server loads, approvals waiting for your yes, the last active request, the rate, and any v1.19 flags still in a config
@@ -509,7 +527,8 @@ monomi/                     # the repo
 │   ├── home.py             # where data lives: MONOMI_HOME, the repo folder, or ~/.monomi
 │   ├── cli.py              # the command line (was monomi.py)
 │   ├── doctor.py           # setup check: packages, API key, DNS, sources, MCP (monomi.py doctor)
-│   ├── analysis.py         # Claude analysis layer
+│   ├── analysis.py         # AI analysis layer (prompts and payloads; Claude by default)
+│   ├── llm.py              # any OpenAI-compatible endpoint for --ai (O33_AI_URL)
 │   ├── enrich.py           # DNS + ASN/provider enrichment
 │   ├── internetdb.py       # Shodan InternetDB: open ports + CVEs per IP
 │   ├── fingerprint.py      # HTTP header fingerprinting (--fingerprint, active)
@@ -687,6 +706,7 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 - [x] v1.33.1: the tool names are written MONOMI, AKASHI and KAIDOKU in the docs, reports, terminal output and AI text (no more mønømi / ʌkʌshi / kαidøku), and the banner reads `by OSLO-33`. Commands, package names, MCP tool names, config entries and every contract field are unchanged; only display text moved (the takeover golden file's wording too)
 - [x] v1.33.2: the rest of the names v1.33.1 missed: "MONOMI MCP server" (the ping reply, the startup lines, the tool descriptions Claude reads), "the person running MONOMI approves..." and a few README examples. Display text only
 - [x] v1.33.3: the company is written OSLO-33 (was OSLO33) in the docs, help text, AI prompts and the key file's header. The key folder `~/.config/oslo33/` and the User-Agent `oslo33-monomi/...` keep their names. Display text only
+- [x] v1.34.0: `--ai` on any OpenAI-compatible endpoint (issue #36): set `O33_AI_URL` and `O33_AI_MODEL` (and `O33_AI_KEY` if the service needs one) to use a local model or another hosted one instead of Claude; same prompt and data, plain http only to this machine, redirects refused, the key never shown. Claude stays the default and its reports don't change. `doctor` checks the endpoint
 
 **Next**
 - [ ] ffuf as an optional `--content` backend, for big wordlists on targets that allow a high rate: keeping MONOMI's scope check, request log and per-host cap in front of it
