@@ -1,7 +1,7 @@
 """
 The suite key file (monomi/keys.py, issue #27 part A): Monomi loads only
 the keys it uses, only from a file nobody else can read, never printed; it
-leaves the other OSLO33 tools' keys alone; `mcp keys` writes it from the
+leaves the other OSLO-33 tools' keys alone; `mcp keys` writes it from the
 terminal's keys without showing them. Every test uses a temp file and a
 stand-in environment (a dict), so no real key or env var is touched.
 """

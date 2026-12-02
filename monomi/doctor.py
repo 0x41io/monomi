@@ -856,7 +856,7 @@ def key_file_result(path=None, environ=None, old=None):
     if keys.left_behind(path, old):
         return result(MCP, "key file", WARN,
                       f"no key file ({path}), but the old one is still at {old} (the suite was renamed "
-                      "to OSLO33), so the MCP server runs without it", keys.move_cmd())
+                      "to OSLO-33), so the MCP server runs without it", keys.move_cmd())
     if not os.path.lexists(path):
         if in_terminal:
             return result(MCP, "key file", WARN,

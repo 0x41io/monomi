@@ -2,11 +2,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-light.png">
-    <img src="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-banner.png" alt="MONOMI by OSLO33" width="420">
+    <img src="https://raw.githubusercontent.com/OSLO-33/monomi/main/assets/monomi-banner.png" alt="MONOMI by OSLO-33" width="420">
   </picture>
 </p>
 
-**MONOMI: passive attack surface recon and IP threat-intel, with AI-written analysis and an MCP server, by OSLO33.**
+**MONOMI: passive attack surface recon and IP threat-intel, with AI-written analysis and an MCP server, by OSLO-33.**
 
 Most recon tools hand you a raw list of hostnames. MONOMI collects a domain's public footprint and then has Claude explain it in plain English: how the infrastructure is organized, what deserves a closer look, how an attacker would most likely get in, and who should fix what first.
 
@@ -121,13 +121,13 @@ Scans, reports and the AWS range cache go in `scans/`, `reports/` and `cache/`:
 
 ### Using MONOMI from other tools
 
-MONOMI is one package, `monomi`, so other tools (like OSLO33's AKASHI) can import it:
+MONOMI is one package, `monomi`, so other tools (like OSLO-33's AKASHI) can import it:
 
 ```python
 from monomi import emailauth, evidence, takeover
 ```
 
-Install a released version straight from GitHub: `pip install "monomi @ git+https://github.com/OSLO-33/monomi@v1.33.0"`. It isn't on PyPI yet. The scan fields and functions other tools rely on are locked by `tests/test_contract.py`, and the approvals core the rest of the OSLO33 suite builds on by `tests/test_approvalcore.py`.
+Install a released version straight from GitHub: `pip install "monomi @ git+https://github.com/OSLO-33/monomi@v1.33.0"`. It isn't on PyPI yet. The scan fields and functions other tools rely on are locked by `tests/test_contract.py`, and the approvals core the rest of the OSLO-33 suite builds on by `tests/test_approvalcore.py`.
 
 **Reading a saved scan (`--json`, since v1.15.0).** The file starts with `"monomi_version"`. Compare it as numbers with `monomi.common.scan_version(results)` (as text, `"1.15.0"` sorts before `"1.9.0"`); it's `None` for scans saved before v1.15.0, which don't have the fields below. In `"paths"`, every item in `paths`, `leads` and `set_aside` has:
 
@@ -460,7 +460,7 @@ It shows the change and asks before writing (`--yes` skips the question). Only t
 
 Then fully quit the Claude app, not just its window (Windows: right-click its tray icon > Quit; macOS: Cmd+Q), open it again, and ask Claude to run MONOMI's `ping` tool. `python monomi.py doctor` also checks the entry. Run setup again after moving the MONOMI folder or rebuilding the venv.
 
-**API keys over MCP (v1.20).** The Claude app doesn't read `~/.bashrc`, so the server loads `OTX_API_KEY` from the OSLO33 suite's key file, `~/.config/oslo33/keys.env` (the same file `s33k mcp` uses; before v1.33.0 it was `~/.config/0x41/`, and `doctor` gives the move command if the old one is still there). `python monomi.py mcp keys` writes it from your terminal's keys without showing them; it must be readable only by you (permissions 600), values are never printed, and other tools' keys in it are kept. `doctor` checks it.
+**API keys over MCP (v1.20).** The Claude app doesn't read `~/.bashrc`, so the server loads `OTX_API_KEY` from the OSLO-33 suite's key file, `~/.config/oslo33/keys.env` (the same file `s33k mcp` uses; before v1.33.0 it was `~/.config/0x41/`, and `doctor` gives the move command if the old one is still there). `python monomi.py mcp keys` writes it from your terminal's keys without showing them; it must be readable only by you (permissions 600), values are never printed, and other tools' keys in it are kept. `doctor` checks it.
 
 **Upgrading from v1.19.** `--allow-active`, `--scope` and `--research` are gone from `mcp setup` and the server config. The server ignores them (with a note), and `python monomi.py mcp setup` removes them from every config copy; `doctor` names any that are left.
 
@@ -519,7 +519,7 @@ monomi/                     # the repo
 │   ├── content.py          # content discovery: checked files + leads (--content, active)
 │   ├── categorize.py       # rule-based hostname categories
 │   ├── mcp_server.py       # MCP server mode (7 passive tools, 4 active that need approval, active_run, active_status)
-│   ├── approvalcore.py     # approvals core shared by the OSLO33 suite (records, typed yes, single-use claim)
+│   ├── approvalcore.py     # approvals core shared by the OSLO-33 suite (records, typed yes, single-use claim)
 │   ├── approvals.py        # terminal approvals for active MCP checks (monomi.py approve)
 │   ├── keys.py             # API keys for the MCP server from ~/.config/oslo33/keys.env (monomi.py mcp keys)
 │   ├── mcp_setup.py        # adds MONOMI to an MCP client's config: Claude, Codex, OpenCode, Hermes (monomi.py mcp setup)
@@ -686,6 +686,7 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 - [x] v1.33.0: the suite is now OSLO33 (code name 0x33), and the `0x41` command is `s33k`. The repo moved to [github.com/OSLO-33/monomi](https://github.com/OSLO-33/monomi) (old links redirect). The shared key file moved to `~/.config/oslo33/keys.env`: the old `~/.config/0x41/` is never read, and when only it exists the MCP server's startup notes and `doctor` name it with the one command that moves it (`mv ~/.config/0x41 ~/.config/oslo33`). The banner reads `by Øx33`, the User-Agent `oslo33-monomi/...`, and the AI reports are written as OSLO33. Scans, findings, MCP tools and every contract field are unchanged
 - [x] v1.33.1: the tool names are written MONOMI, AKASHI and KAIDOKU in the docs, reports, terminal output and AI text (no more mønømi / ʌkʌshi / kαidøku), and the banner reads `by OSLO-33`. Commands, package names, MCP tool names, config entries and every contract field are unchanged; only display text moved (the takeover golden file's wording too)
 - [x] v1.33.2: the rest of the names v1.33.1 missed: "MONOMI MCP server" (the ping reply, the startup lines, the tool descriptions Claude reads), "the person running MONOMI approves..." and a few README examples. Display text only
+- [x] v1.33.3: the company is written OSLO-33 (was OSLO33) in the docs, help text, AI prompts and the key file's header. The key folder `~/.config/oslo33/` and the User-Agent `oslo33-monomi/...` keep their names. Display text only
 
 **Next**
 - [ ] ffuf as an optional `--content` backend, for big wordlists on targets that allow a high rate: keeping MONOMI's scope check, request log and per-host cap in front of it
@@ -705,14 +706,14 @@ The tests cover hostname filtering, domain cleaning, evidence citation checks, c
 
 ## Licensing
 
-Copyright (c) 2026 OSLO33.
+Copyright (c) 2026 OSLO-33.
 
 From v1.28.0 on, MONOMI is licensed under the **GNU Affero General Public License v3.0 only** (AGPL-3.0-only); see [LICENSE](LICENSE). Versions before v1.28.0 were released under the MIT License and stay under it.
 
 In short: you can use, study, change and share it. If you share a changed version, or run one as a network service other people use, you must make its source available to them under the same license. This is a summary; the LICENSE text is what counts.
 
-Outside contributions need a contributor license agreement (CLA), so OSLO33 can keep licensing the project as a whole. Open an issue and ask before sending a pull request.
+Outside contributions need a contributor license agreement (CLA), so OSLO-33 can keep licensing the project as a whole. Open an issue and ask before sending a pull request.
 
 ---
 
-Built by **OSLO33**.
+Built by **OSLO-33**.

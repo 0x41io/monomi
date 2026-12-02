@@ -1,6 +1,6 @@
 """
 The approvals core (monomi/approvalcore.py), tested on its own, the way
-another OSLO33 tool uses it: its own folder, its own tool name and command,
+another OSLO-33 tool uses it: its own folder, its own tool name and command,
 its own last check. Monomi's own flow is tested in test_approvals.py.
 """
 

@@ -1,7 +1,7 @@
 """
 AI synthesis layer: turns raw recon data into a plain-English summary.
 
-This is the OSLO33 difference: other tools dump lists, this one explains them.
+This is the OSLO-33 difference: other tools dump lists, this one explains them.
 Requires an Anthropic API key in the ANTHROPIC_API_KEY environment variable.
 """
 
@@ -13,7 +13,7 @@ from monomi.enrich import DNS_LABELS
 MAX_HOSTS = 400  # keep requests small and cheap on very large domains
 MAX_EVIDENCE = 600  # same idea for the evidence list
 
-SYSTEM_PROMPT = """You are a security analyst at OSLO33, writing an external \
+SYSTEM_PROMPT = """You are a security analyst at OSLO-33, writing an external \
 attack-surface summary for an authorized assessment. Your reader is the \
 domain owner or the security team they hired. Be clear, practical, and \
 defensive in focus.
@@ -350,7 +350,7 @@ def summarize(results: dict) -> tuple[str, str]:
 
 # --- IP threat-intel verdict (--investigate-ip --ai) ---
 
-IP_SYSTEM_PROMPT = """You are a threat-intel analyst at OSLO33. Someone saw \
+IP_SYSTEM_PROMPT = """You are a threat-intel analyst at OSLO-33. Someone saw \
 these IP addresses (e.g. in their logs or alerts) and wants to know what \
 kind of IPs they are. Your reader is defending their own systems. Be clear, \
 practical and honest about what the data can and can't show.

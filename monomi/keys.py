@@ -4,7 +4,7 @@ API keys for MONOMI's MCP server.
 The Claude app starts the MCP server without reading ~/.bashrc, so a key set
 there never reaches it, and the OTX source quietly falls back to its saved
 copy. So the server loads keys at startup from one file, shared by the whole
-OSLO33 suite (`s33k mcp` reads the same file):
+OSLO-33 suite (`s33k mcp` reads the same file):
 
     ~/.config/oslo33/keys.env      OTX_API_KEY=...   (one per line, # comments ok)
 
@@ -14,7 +14,7 @@ give the one command that moves it (move_cmd()). Keys are never copied for you.
 
 Rules:
 - MONOMI loads only the keys it uses (USED). The file may also hold keys
-  other OSLO33 tools use (SUITE, e.g. NVD_API_KEY for KAIDOKU): those are
+  other OSLO-33 tools use (SUITE, e.g. NVD_API_KEY for KAIDOKU): those are
   left alone, never loaded here and never dropped when MONOMI rewrites the
   file. Any other name is ignored with a note. No ANTHROPIC_API_KEY on
   purpose: nothing over MCP uses AI.
@@ -102,7 +102,7 @@ def load(path: str | None = None, environ=None, old: str | None = None) -> list:
     environ = os.environ if environ is None else environ
     if left_behind(path, old):
         return [f"no key file ({path}), but the old one is still at {old} (the suite was renamed "
-                f"to OSLO33): OTX runs without a key over MCP until you move it: {move_cmd()}"]
+                f"to OSLO-33): OTX runs without a key over MCP until you move it: {move_cmd()}"]
     if not os.path.lexists(path):
         return [f"no key file ({path}): OTX runs without a key over MCP "
                 "(`python monomi.py mcp keys` writes one)"]
@@ -158,7 +158,7 @@ def write_from_env(path: str | None = None, environ=None, ask=input, out=print) 
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # 600 from the first byte
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write("# API keys for the OSLO33 suite's MCP servers. Only you can read this file.\n")
+        f.write("# API keys for the OSLO-33 suite's MCP servers. Only you can read this file.\n")
         for name, value in keys.items():
             f.write(f"{name}={value}\n")
     os.chmod(tmp, 0o600)

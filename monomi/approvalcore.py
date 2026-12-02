@@ -1,5 +1,5 @@
 """
-The approvals core: the plumbing every OSLO33 human-approval gate shares.
+The approvals core: the plumbing every OSLO-33 human-approval gate shares.
 
 An agent asks for something active (MONOMI's fingerprint_hosts, an s33k
 vet's active proofs, later AKASHI's app-logic steps). That request sends

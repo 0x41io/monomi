@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OSLO33 / MONOMI - passive domain reconnaissance with AI synthesis.
+OSLO-33 / MONOMI - passive domain reconnaissance with AI synthesis.
 
 Usage:
     python monomi.py example.com
@@ -64,7 +64,7 @@ def cli_rate(text: str) -> float:
 
 def build_parser() -> argparse.ArgumentParser:
     """All of MONOMI's command-line options."""
-    parser = argparse.ArgumentParser(description="OSLO33 / MONOMI - passive domain recon")
+    parser = argparse.ArgumentParser(description="OSLO-33 / MONOMI - passive domain recon")
     parser.add_argument("domain", nargs="?", help="target domain, e.g. example.com")
     parser.add_argument("--import", dest="import_file", metavar="FILE", help="analyze a SpiderFoot CSV export")
     parser.add_argument("--json", metavar="FILE", help="save raw results to a JSON file")
